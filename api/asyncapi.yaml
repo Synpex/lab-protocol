@@ -1689,7 +1689,7 @@ components:
           maximum: 24
         gameDurationInSeconds:
           type: integer
-          description: 0 = unbegrenzt; wire-Darstellung von gameEndTime dafür noch offen.
+          description: 0 = unbegrenzt; der Server setzt gameEndTime dann auf Spielstart + 24 Stunden.
           minimum: 0
         turnTimeoutInSeconds:
           type: integer
@@ -1885,6 +1885,7 @@ components:
           $ref: "#/components/schemas/BoardDimension"
         gameEndTime:
           $ref: "#/components/schemas/UtcTimestamp"
+          description: Spielende als UTC-Zeitstempel. Bei gameDurationInSeconds 0 ist es Spielstart + 24 Stunden.
         spareTile:
           $ref: "#/components/schemas/Tile"
       description: Das konkrete PDF-Beispiel enthält keine board-Matrix. Unmittelbar anschließend zwingend
