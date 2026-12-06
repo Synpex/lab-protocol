@@ -1210,6 +1210,10 @@ components:
                   playerId: p-101
                   username: Alice
                   totalScore: 135
+                  isConnected: true
+                  scoreBreakdown:
+                    treasurePoints: 120
+                    achievementPoints: 15
                   stats:
                     stepsTaken: 48
                     tilesPushed: 16
@@ -1585,6 +1589,7 @@ components:
         rank:
           type: integer
           minimum: 1
+          description: Vom Server vergeben; gleiche Ränge möglich, z. B. 1, 2, 2, 4. Der Client zeigt den Wert unverändert an.
         playerId:
           $ref: "#/components/schemas/PlayerId"
         username:
@@ -1593,12 +1598,29 @@ components:
           type: integer
         stats:
           $ref: "#/components/schemas/GameStats"
+        isConnected:
+          type: boolean
+        scoreBreakdown:
+          type: object
+          properties:
+            treasurePoints:
+              type: integer
+              minimum: 0
+            achievementPoints:
+              type: integer
+              minimum: 0
+          required:
+            - treasurePoints
+            - achievementPoints
+          description: Punkteaufschlüsselung; die Summe aller Anteile ergibt totalScore. Weitere Punktarten dürfen als zusätzliche Felder dazukommen.
       required:
         - rank
         - playerId
         - username
         - totalScore
         - stats
+        - isConnected
+        - scoreBreakdown
     ErrorCode:
       type: string
       enum:
@@ -2073,10 +2095,12 @@ components:
           description: Beispiel HOME_REACHED_ALL_TREASURES; weitere Werte nicht standardisiert.
         winnerPlayerId:
           $ref: "#/components/schemas/PlayerId"
+          description: playerId des ersten Eintrags in ranking, auch wenn mehrere Spieler Rang 1 haben.
         ranking:
           type: array
           items:
             $ref: "#/components/schemas/RankingEntry"
+          description: Vom Server sortiert. Enthält alle Spieler, die beim Spielstart dabei waren, auch getrennte; diese sind über isConnected markiert.
       description: Ende nach allen Schätzen und Rückkehr zur Ecke. Ob weitere Spieler weiterspielen,
         entscheidet der Server. Unentschieden/kein Sieger nicht abschließend spezifiziert.
       required:
