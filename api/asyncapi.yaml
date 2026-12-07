@@ -119,7 +119,7 @@ operations:
       $ref: "#/channels/game"
     summary: Sauber abmelden
     description: Lobby oder Partie bewusst verlassen. In der Lobby sofort entfernen und Platz freigeben;
-      in der Partie Teilnahme sofort beenden und Figur entfernen, Ranglisteneintrag bleibt. Admin-Rolle
+      in der Partie Teilnahme sofort beenden und Figur entfernen (hasLeft true), Ranglisteneintrag bleibt. Admin-Rolle
       geht sofort an den nächsten Spieler.
     messages:
       - $ref: "#/channels/game/messages/DISCONNECT"
@@ -355,7 +355,7 @@ operations:
     summary: Spielerstatus geändert
     description: Teilupdate für Client-KI oder Verbindungsstatus.
       Bei Verbindungsabbruch in der Partie isConnected false;
-      Figur und Teilnehmerdaten bleiben während des 33-Sekunden-Reconnect-Fensters erhalten.
+      Figur und Teilnehmerdaten bleiben während des 33-Sekunden-Reconnect-Fensters erhalten (hasLeft false).
     messages:
       - $ref: "#/channels/game/messages/PLAYER_UPDATED"
   sendAchievementUnlocked:
@@ -382,7 +382,7 @@ operations:
     summary: Spieler ausgeschieden
     description: Nach bewusstem Verlassen oder Ablauf des 33-Sekunden-Reconnect-Fensters (TIMEOUT). In der
       Partie Figur entfernen, keine weiteren Züge vergeben und bei aktivem Spieler den nächsten aktivieren;
-      der Ranglisteneintrag bleibt erhalten.
+      der Spieler bleibt mit hasLeft true und currentPosition null in players und in der Rangliste.
     messages:
       - $ref: "#/channels/game/messages/PLAYER_DISCONNECTED"
   sendGameOver:
@@ -446,7 +446,7 @@ components:
       title: Sauber abmelden
       summary: Sauber abmelden
       description: Lobby oder Partie bewusst verlassen. In der Lobby sofort entfernen und Platz freigeben;
-        in der Partie Teilnahme sofort beenden und Figur entfernen, Ranglisteneintrag bleibt. Admin-Rolle
+        in der Partie Teilnahme sofort beenden und Figur entfernen (hasLeft true), Ranglisteneintrag bleibt. Admin-Rolle
         geht sofort an den nächsten Spieler.
       contentType: application/json
       payload:
@@ -941,6 +941,7 @@ components:
                   remainingTreasureCount: 6
                   availableBonuses: []
                   isConnected: true
+                  hasLeft: false
                   isAiControlled: false
                 - playerId: p-102
                   username: Bob
@@ -954,6 +955,7 @@ components:
                   remainingTreasureCount: 6
                   availableBonuses: []
                   isConnected: true
+                  hasLeft: false
                   isAiControlled: false
               currentTurnInfo:
                 activePlayerId: p-101
@@ -1057,19 +1059,19 @@ components:
                   remainingTreasureCount: 6
                   availableBonuses: []
                   isConnected: true
+                  hasLeft: false
                   isAiControlled: false
                 - playerId: p-102
                   username: Bob
                   playerColor: BLUE
-                  currentPosition:
-                    row: 2
-                    column: 2
+                  currentPosition: null
                   homePosition:
                     row: 2
                     column: 2
                   remainingTreasureCount: 6
                   availableBonuses: []
-                  isConnected: true
+                  isConnected: false
+                  hasLeft: true
                   isAiControlled: false
               currentTurnInfo:
                 activePlayerId: p-101
@@ -1287,7 +1289,7 @@ components:
       summary: Spielerstatus geändert
       description: Teilupdate für Client-KI oder Verbindungsstatus.
         Bei Verbindungsabbruch in der Partie isConnected false;
-        Figur und Teilnehmerdaten bleiben während des 33-Sekunden-Reconnect-Fensters erhalten.
+        Figur und Teilnehmerdaten bleiben während des 33-Sekunden-Reconnect-Fensters erhalten (hasLeft false).
       contentType: application/json
       payload:
         $ref: "#/components/schemas/PlayerUpdatedEnvelope"
@@ -1356,7 +1358,7 @@ components:
       summary: Spieler ausgeschieden
       description: Nach bewusstem Verlassen oder Ablauf des 33-Sekunden-Reconnect-Fensters (TIMEOUT). In der
         Partie Figur entfernen, keine weiteren Züge vergeben und bei aktivem Spieler den nächsten aktivieren;
-        der Ranglisteneintrag bleibt erhalten.
+        der Spieler bleibt mit hasLeft true und currentPosition null in players und in der Rangliste.
       contentType: application/json
       payload:
         $ref: "#/components/schemas/PlayerDisconnectedEnvelope"
@@ -1394,6 +1396,7 @@ components:
                   username: Alice
                   totalScore: 135
                   isConnected: true
+                  hasLeft: false
                   scoreBreakdown:
                     treasurePoints: 120
                     achievementPoints: 15
@@ -1405,6 +1408,21 @@ components:
                     achievements:
                       - LAEUFER
                       - SCHIEBER
+                - rank: 2
+                  playerId: p-102
+                  username: Bob
+                  totalScore: 40
+                  isConnected: false
+                  hasLeft: true
+                  scoreBreakdown:
+                    treasurePoints: 40
+                    achievementPoints: 0
+                  stats:
+                    stepsTaken: 21
+                    tilesPushed: 7
+                    treasuresCollected: 2
+                    blockedPaths: 1
+                    achievements: []
       x-delivery: broadcast
       x-source-pages:
         - 40
@@ -1693,7 +1711,10 @@ components:
         playerColor:
           $ref: "#/components/schemas/PlayerColor"
         currentPosition:
-          $ref: "#/components/schemas/Coordinates"
+          anyOf:
+            - $ref: "#/components/schemas/Coordinates"
+            - type: "null"
+          description: Position der Figur; null genau dann, wenn hasLeft true ist und die Figur entfernt wurde.
         homePosition:
           $ref: "#/components/schemas/Coordinates"
         remainingTreasureCount:
@@ -1707,8 +1728,17 @@ components:
           description: Inventar; Größe und FIFO/freie Auswahl sind in den Quellen widersprüchlich, siehe README.
         isConnected:
           type: boolean
+          description: false während des 33-Sekunden-Reconnect-Fensters und nach dem Verlassen der Partie.
+        hasLeft:
+          type: boolean
+          description: true, wenn der Spieler die Partie bewusst verlassen hat oder sein Reconnect-Fenster
+            abgelaufen ist. Die Figur ist entfernt (currentPosition null) und er erhält keine Züge mehr, bleibt
+            aber in players und in der Rangliste. hasLeft true impliziert isConnected false.
         isAiControlled:
           type: boolean
+      description: Teilnehmer der Partie. Alle Spieler, die beim Spielstart dabei waren, bleiben in players;
+        isConnected und hasLeft zeigen, ob ein Spieler verbunden ist, auf Reconnect wartet oder die Partie
+        verlassen hat.
       required:
         - playerId
         - username
@@ -1718,7 +1748,24 @@ components:
         - remainingTreasureCount
         - availableBonuses
         - isConnected
+        - hasLeft
         - isAiControlled
+      if:
+        properties:
+          hasLeft:
+            const: true
+        required:
+          - hasLeft
+      then:
+        properties:
+          isConnected:
+            const: false
+          currentPosition:
+            type: "null"
+      else:
+        properties:
+          currentPosition:
+            $ref: "#/components/schemas/Coordinates"
     CurrentTurnInfo:
       type: object
       properties:
@@ -1799,6 +1846,10 @@ components:
           $ref: "#/components/schemas/GameStats"
         isConnected:
           type: boolean
+        hasLeft:
+          type: boolean
+          description: true, wenn der Spieler die Partie vor dem Ende verlassen hat oder sein Reconnect-Fenster
+            abgelaufen ist. Der Eintrag bleibt mit Punkten und Kennzahlen erhalten.
         scoreBreakdown:
           type: object
           properties:
@@ -1819,6 +1870,7 @@ components:
         - totalScore
         - stats
         - isConnected
+        - hasLeft
         - scoreBreakdown
     ErrorCode:
       type: string
@@ -2350,7 +2402,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/RankingEntry"
-          description: Vom Server sortiert. Enthält alle Spieler, die beim Spielstart dabei waren, auch getrennte; diese sind über isConnected markiert.
+          description: Vom Server sortiert. Enthält alle Spieler, die beim Spielstart dabei waren, auch getrennte und ausgeschiedene; diese sind über isConnected und hasLeft markiert.
       description: Ende nach allen Schätzen und Rückkehr zur Ecke. Ob weitere Spieler weiterspielen,
         entscheidet der Server. Unentschieden/kein Sieger nicht abschließend spezifiziert.
       required:

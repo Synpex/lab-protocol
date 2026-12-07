@@ -22,6 +22,7 @@ Betrifft nur den WebSocket-Vertrag; der REST-Vertrag bleibt bei 2.0.0.
 - `CurrentTurnInfo` enthält neu `activeBonus` (null ohne Bonus) und `remainingPushes` (0–2).
 - `BONUS_USED` kommt erst, wenn die Wirkung abgeschlossen ist; `details` enthält je Bonustyp unterschiedliche Felder, bei `PUSH_TWICE` beide Schübe in `pushes`.
 - Neu: `UPDATE_LOBBY_SETTINGS`, `LOBBY_SETTINGS` und `ACHIEVEMENT_CATALOG`; `GAME_OVER.ranking` enthält Punkteaufschlüsselung und Verbindungsstatus.
+- `GamePlayer` und `RankingEntry` enthalten `hasLeft`. Wer die Partie verlässt oder das Reconnect-Fenster verpasst, bleibt mit `hasLeft: true`, `isConnected: false` und `currentPosition: null` in `players` und in der Rangliste.
 
 ## Umstieg auf 2.0.0
 

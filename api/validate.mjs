@@ -125,10 +125,10 @@ for (const [type, message] of Object.entries(asyncapi.components.messages)) {
       for (const position of [
         ...players.flatMap(player => [player.currentPosition, player.homePosition]),
         ...currentTurnInfo.reachablePositions,
-      ]) {
+      ].filter(Boolean)) {
         assert.ok(position.row < board.rows && position.column < board.cols);
       }
-      assert.ok(players.some(player => player.playerId === currentTurnInfo.activePlayerId));
+      assert.ok(players.some(player => player.playerId === currentTurnInfo.activePlayerId && !player.hasLeft));
     }
   }
 }
@@ -210,6 +210,19 @@ const firstPush = { rowIndex: 1, columnIndex: 0, rotation: 1, direction: 'RIGHT'
 checkGame(schema('BonusUsedData'), { playerId: 'p-101', bonusType: 'PUSH_TWICE', details: { turnState: 'WAITING_FOR_PUSH' } }, 'double push reports pushes, not a phase', false);
 checkGame(schema('BonusUsedData'), { playerId: 'p-101', bonusType: 'PUSH_TWICE', details: { pushes: [firstPush] } }, 'double push needs two pushes', false);
 checkGame(schema('BonusUsedData'), { playerId: 'p-101', bonusType: 'PUSH_TWICE', details: { pushes: [firstPush, { ...firstPush, rowIndex: 3, columnIndex: 6, direction: 'LEFT' }] } }, 'double push with two pushes');
+const gamePlayer = { playerId: 'p-102', username: 'Bob', playerColor: 'BLUE', currentPosition: { row: 2, column: 2 }, homePosition: { row: 2, column: 2 }, remainingTreasureCount: 4, availableBonuses: [], isConnected: true, hasLeft: false, isAiControlled: false };
+checkGame(schema('GamePlayer'), gamePlayer, 'connected player');
+checkGame(schema('GamePlayer'), { ...gamePlayer, isConnected: false }, 'player waiting for reconnect keeps figure');
+checkGame(schema('GamePlayer'), { ...gamePlayer, isConnected: false, hasLeft: true, currentPosition: null }, 'left player without figure');
+checkGame(schema('GamePlayer'), { ...gamePlayer, hasLeft: true, currentPosition: null }, 'left player cannot be connected', false);
+checkGame(schema('GamePlayer'), { ...gamePlayer, isConnected: false, hasLeft: true }, 'left player has no figure', false);
+checkGame(schema('GamePlayer'), { ...gamePlayer, currentPosition: null }, 'remaining player needs a figure', false);
+const { hasLeft, ...playerWithoutHasLeft } = gamePlayer;
+checkGame(schema('GamePlayer'), playerWithoutHasLeft, 'game player requires hasLeft', false);
+const rankingEntry = { rank: 2, playerId: 'p-102', username: 'Bob', totalScore: 40, isConnected: false, hasLeft: true, scoreBreakdown: { treasurePoints: 40, achievementPoints: 0 }, stats: { stepsTaken: 21, tilesPushed: 7, treasuresCollected: 2, blockedPaths: 1, achievements: [] } };
+checkGame(schema('RankingEntry'), rankingEntry, 'left player stays in ranking');
+const { hasLeft: _, ...rankingWithoutHasLeft } = rankingEntry;
+checkGame(schema('RankingEntry'), rankingWithoutHasLeft, 'ranking entry requires hasLeft', false);
 checkGame(schema('ErrorCode'), 'INVALID_ACTION', 'removed error code', false);
 checkGame(schema('Tile'), { entrances: ['UP', 'RIGHT'], rotation: 0, treasure: { id: 4, name: 'Krone' }, bonus: 'BEAM', isFixed: false }, 'bonus and treasure cannot coexist', false);
 checkGame(schema('Coordinates'), { row: -1, column: 0 }, 'negative coordinate', false);
