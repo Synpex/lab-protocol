@@ -25,6 +25,7 @@ Betrifft nur den WebSocket-Vertrag; der REST-Vertrag bleibt bei 2.0.0.
 - `GamePlayer` und `RankingEntry` enthalten `hasLeft`. Wer die Partie verlässt oder das Reconnect-Fenster verpasst, bleibt mit `hasLeft: true`, `isConnected: false` und `currentPosition: null` in `players` und in der Rangliste.
 - `GAME_OVER.reason` ist auf `HOME_REACHED_ALL_TREASURES`, `TIME_UP`, `TOO_FEW_PLAYERS` und `ADMIN_ABORT` festgelegt ([Diskussion #8](https://github.com/Synpex/lab-protocol/discussions/8)).
 - `PLAYER_DISCONNECTED` kommt nur bei endgültigem Ausscheiden; `reason` ist auf `TIMEOUT`, `LEFT` und `PROTOCOL_VIOLATION` festgelegt ([Diskussion #8](https://github.com/Synpex/lab-protocol/discussions/8)). Ein vorübergehender Verbindungsabbruch wird nur per `PLAYER_UPDATED` mit `isConnected: false` gemeldet.
+- `boardSize.rows` und `boardSize.cols` sind auf ungerade Werte von 3 bis 15 begrenzt; rechteckige Spielfelder bleiben erlaubt, größere Werte lehnt der Server mit `INVALID_CONFIG` ab ([Diskussion #8](https://github.com/Synpex/lab-protocol/discussions/8)).
 
 ## Umstieg auf 2.0.0
 

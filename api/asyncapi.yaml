@@ -1228,7 +1228,7 @@ components:
               limits:
                 boardSize:
                   minimum: 3
-                  maximum: 11
+                  maximum: 15
                 maxPlayers:
                   minimum: 2
                   maximum: 4
@@ -1562,10 +1562,11 @@ components:
         - column
     BoardDimension:
       type: integer
-      description: Ungerade Ganzzahl >= 3; keine gemeinsame Obergrenze festgelegt.
+      description: Ungerade Ganzzahl von 3 bis 15; rows und cols dürfen verschieden sein.
       not:
         multipleOf: 2
       minimum: 3
+      maximum: 15
     BoardSize:
       type: object
       properties:
@@ -1953,7 +1954,7 @@ components:
           description: START_GAME wurde mit weniger als zwei Spielern aufgerufen.
         - const: INVALID_CONFIG
           description: Ungültige Einstellungen in UPDATE_LOBBY_SETTINGS, z. B. Werte außerhalb von limits oder rows
-            bzw. cols, die gerade oder kleiner als drei sind.
+            bzw. cols, die gerade, kleiner als drei oder größer als 15 sind.
       description: Standardisierte Fehlercodes aus der PDF-Tabelle plus INVALID_CONFIG aus UPDATE_LOBBY_SETTINGS. Falsche
         Zugphasen werden durch INVALID_TURN_PHASE gemeldet.
     ConnectData:

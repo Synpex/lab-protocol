@@ -165,8 +165,9 @@ for (const [field, value] of [['name', '   '], ['port', -1], ['port', 65536], ['
 const { maxPlayers, ...oldPdfRegistration } = register;
 checkRest(schema('RegisterServerRequest'), oldPdfRegistration, 'old PDF registration lacks maxPlayers', false);
 checkRest(schema('HeartbeatServerRequest'), { status: 'lobby', currentPlayers: 2, maxPlayers: 4 }, 'case-sensitive heartbeat status', false);
-for (const value of [3, 5, 7, 9]) checkGame(schema('BoardDimension'), value, `odd board dimension ${value}`);
-for (const value of [0, 1, 2, 4, 6]) checkGame(schema('BoardDimension'), value, `invalid board dimension ${value}`, false);
+for (const value of [3, 5, 7, 9, 11, 13, 15]) checkGame(schema('BoardDimension'), value, `odd board dimension ${value}`);
+for (const value of [0, 1, 2, 4, 6, 16, 17]) checkGame(schema('BoardDimension'), value, `invalid board dimension ${value}`, false);
+checkGame(schema('BoardSize'), { rows: 7, cols: 15 }, 'rectangular board');
 checkGame(schema('ConnectEnvelope'), { type: 'CONNECT', data: { username: 'Alice' } }, 'connect valid');
 checkGame(schema('ConnectEnvelope'), { type: 'MOVE_FIGURE', data: { username: 'Alice' } }, 'wrong envelope type', false);
 checkGame(schema('ConnectEnvelope'), { type: 'CONNECT' }, 'missing envelope data', false);
