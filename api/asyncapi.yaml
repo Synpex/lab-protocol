@@ -1326,7 +1326,7 @@ components:
             type: ACHIEVEMENT_UNLOCKED
             data:
               playerId: p-101
-              achievement: LAEUFER
+              achievement: RUNNER
               description: Meiste überquerte Felder in der Partie
               points: 15
       x-delivery: broadcast
@@ -1406,8 +1406,8 @@ components:
                     treasuresCollected: 6
                     blockedPaths: 8
                     achievements:
-                      - LAEUFER
-                      - SCHIEBER
+                      - RUNNER
+                      - PUSHER
                 - rank: 2
                   playerId: p-102
                   username: Bob

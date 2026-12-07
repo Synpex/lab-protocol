@@ -50,6 +50,23 @@ Gesammelt aus [Diskussion #6](https://github.com/Synpex/lab-protocol/discussions
 | `MARATHONER` | 6 | Fifth consecutive game completed on the same server instance |
 | `HAT_TRICK` | 6 | Third consecutive win on the same server instance |
 
+## Stats-Liste (Kennzahlen)
+
+Gesammelt aus [Diskussion #7](https://github.com/Synpex/lab-protocol/discussions/7). Jeder Server wählt seine Kennzahlen selbst; Punktarten stehen in `GAME_OVER.ranking[].scoreBreakdown`, `totalScore` direkt im Ranglisteneintrag, alle übrigen in `stats`. Clients sollten alle hier gelisteten Kennzahlen anzeigen können.
+
+| Kennung | Gruppe | Bedeutung |
+|---|---|---|
+| `treasurePoints` | 1 | Punkte durch Schätze |
+| `achievementPoints` | 1 | Punkte durch Achievements |
+| `winnerBonusPoints` | – | Bonuspunkte für den ersten Spieler, der mit allen Schätzen ins Ziel kommt (Vorschlag aus #7) |
+| `totalScore` | 6 | Gesamtpunktzahl aus Schätzen, Boni, Blockaden, Achievements und der Heimkehr mit allen Schätzen |
+| `stepsTaken` | 1, 6 | Anzahl der zurückgelegten Schritte während der Partie |
+| `tilesPushed` | 6 | Anzahl der Schiebevorgänge, einschließlich Bonus-Schiebungen |
+| `treasuresCollected` | 6 | Anzahl der eingesammelten Schätze während der Partie |
+| `bonusesCollected` | 6 | Anzahl der eingesammelten Boni während der Partie |
+| `pushedOpponents` | 1 | Vom Spielfeld geschobene Gegner |
+| `treasuresPassed` | 1 | Anzahl der Schätze, auf denen der Spieler gestanden ist (Zählweise bei mehreren Wegen strittig) |
+
 ## Noch abzustimmen
 
 Vor der Integration mit der Partnergruppe klären:
