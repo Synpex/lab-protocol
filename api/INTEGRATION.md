@@ -16,7 +16,7 @@ Der Betreiber hinterlegt pro Team einen Key in `DIRECTORY_API_KEYS` (`team:key`,
 
 Betrifft nur den WebSocket-Vertrag; der REST-Vertrag bleibt bei 2.0.0.
 
-- `START_GAME` sendet keine Einstellungen mehr (`data: {}`); der Admin ändert sie vorher per `UPDATE_LOBBY_SETTINGS`, der Server bestätigt mit `LOBBY_SETTINGS`.
+- `START_GAME` sendet keine Einstellungen mehr (`data: {}`); der Admin ändert sie vorher per `UPDATE_LOBBY_SETTINGS`, der Server bestätigt mit `LOBBY_SETTINGS`. `INVALID_CONFIG` kommt nur noch dort, auch für `treasureCardCount` × `maxPlayers` über 24 und `maxPlayers` unter der Zahl der Lobby-Spieler.
 - Zugablauf: Bonus aktivieren → schieben → ziehen. Jeder Zug beginnt in `WAITING_FOR_BONUS_USE`; dort aktiviert `USE_BONUS` mit leeren `params` höchstens einen Bonus, `PASS_MOVE` geht ohne Bonus weiter zu `WAITING_FOR_PUSH`.
 - Aktive Boni: `PUSH_TWICE` erlaubt zwei `PUSH_TILE`; `PUSH_FIXED` ersetzt das Schieben per `USE_BONUS`; `BEAM` und `SWAP` ersetzen nach dem normalen Schieben das Ziehen per `USE_BONUS` und beenden den Zug.
 - `CurrentTurnInfo` enthält neu `activeBonus` (null ohne Bonus) und `remainingPushes` (0–2).
@@ -74,7 +74,7 @@ Gesammelt aus [Diskussion #7](https://github.com/Synpex/lab-protocol/discussions
 
 Vor der Integration mit der Partnergruppe klären:
 
-- Timeout: Zusammenspiel von Zugzeit, Antwortfrist, Warncountdown und Reconnect.
+- Timeout: Zusammenspiel von Zugzeit und Antwortfrist, z. B. was als Antwort zählt.
 - Inventar: Auswahl, Reihenfolge, Kapazität und Kombination von Boni.
 - Spielende: Gleichstand, Weiterspielen nach erster Heimkehr und Ende ohne Sieger.
 - Wertung: gemeinsame Punkte- und Achievement-Regeln.
