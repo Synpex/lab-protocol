@@ -15,6 +15,7 @@ Der Betreiber hinterlegt pro Team einen Key in `DIRECTORY_API_KEYS` (`team:key`,
 ## Umstieg auf 2.0.0
 
 - `ROTATE_SPARE_TILE` und `INVALID_ACTION` entfallen.
+- `START_GAME` sendet keine Einstellungen mehr (`data: {}`); der Admin ändert sie vorher per `UPDATE_LOBBY_SETTINGS`, der Server bestätigt mit `LOBBY_SETTINGS`.
 - `PUSH_TILE`, `PUSH_FIXED` und `board.lastPush` nutzen `rowIndex`, `columnIndex`, `direction` und `rotation` statt `rowOrColIndex`.
 - Neue Phase: `WAITING_FOR_BONUS_USE`. `PASS_MOVE` überspringt hier die Bonusphase; in `WAITING_FOR_MOVE` beendet es den Zug.
 - `BONUS_USED.details` enthält je Bonustyp unterschiedliche Felder.
@@ -42,7 +43,6 @@ Gesammelt aus [Diskussion #6](https://github.com/Synpex/lab-protocol/discussions
 
 Vor der Integration mit der Partnergruppe klären:
 
-- Lobby-Einstellungen: Für Änderungen vor dem Spielstart fehlt ein vollständiger Nachrichtenvertrag.
 - Timeout: Zusammenspiel von Zugzeit, Antwortfrist, Warncountdown und Reconnect.
 - Inventar: Auswahl, Reihenfolge, Kapazität und Kombination von Boni.
 - Spielende: Gleichstand, Weiterspielen nach erster Heimkehr und Ende ohne Sieger.

@@ -45,6 +45,8 @@ channels:
         $ref: "#/components/messages/CONNECT"
       DISCONNECT:
         $ref: "#/components/messages/DISCONNECT"
+      UPDATE_LOBBY_SETTINGS:
+        $ref: "#/components/messages/UPDATE_LOBBY_SETTINGS"
       START_GAME:
         $ref: "#/components/messages/START_GAME"
       PUSH_TILE:
@@ -63,6 +65,8 @@ channels:
         $ref: "#/components/messages/SERVER_INFO"
       CONNECT_ACK:
         $ref: "#/components/messages/CONNECT_ACK"
+      LOBBY_SETTINGS:
+        $ref: "#/components/messages/LOBBY_SETTINGS"
       LOBBY_STATE:
         $ref: "#/components/messages/LOBBY_STATE"
       GAME_STARTED:
@@ -119,16 +123,28 @@ operations:
       geht sofort an den nächsten Spieler.
     messages:
       - $ref: "#/channels/game/messages/DISCONNECT"
+  receiveUpdateLobbySettings:
+    action: receive
+    channel:
+      $ref: "#/channels/game"
+    summary: Lobby-Einstellungen ändern
+    description: Nur verbundener Admin, nur in der Lobby. Enthält die vollständigen gewünschten Einstellungen.
+      Der Server prüft sie gegen limits und sendet bei Erfolg LOBBY_SETTINGS an alle Lobby-Spieler; bei
+      Fehler bleiben die bisherigen Einstellungen gültig. Fehler NOT_ADMIN, INVALID_CONFIG,
+      GAME_ALREADY_STARTED.
+    x-error-codes: [ NOT_ADMIN, INVALID_CONFIG, GAME_ALREADY_STARTED ]
+    messages:
+      - $ref: "#/channels/game/messages/UPDATE_LOBBY_SETTINGS"
   receiveStartGame:
     action: receive
     channel:
       $ref: "#/channels/game"
-    summary: Partie starten und konfigurieren
-    description: Nur verbundener Admin, mindestens 2 Spieler. Wartet der Admin auf Reconnect, kann niemand
-      starten; getrennte Nicht-Admins verhindern den Start nicht und werden mit reserviertem Platz
-      aufgenommen. GAME_STARTED, Full-State und private NEXT_TREASURE folgen. Fehler NOT_ADMIN,
-      NOT_ENOUGH_PLAYERS, INVALID_CONFIG.
-    x-error-codes: [ NOT_ADMIN, NOT_ENOUGH_PLAYERS, INVALID_CONFIG ]
+    summary: Partie mit den Lobby-Einstellungen starten
+    description: Nur verbundener Admin, mindestens 2 Spieler. data ist leer; gestartet wird mit den zuletzt per
+      LOBBY_SETTINGS bestätigten Einstellungen. Wartet der Admin auf Reconnect, kann niemand starten; getrennte
+      Nicht-Admins verhindern den Start nicht und werden mit reserviertem Platz aufgenommen. GAME_STARTED,
+      Full-State und private NEXT_TREASURE folgen. Fehler NOT_ADMIN, NOT_ENOUGH_PLAYERS.
+    x-error-codes: [ NOT_ADMIN, NOT_ENOUGH_PLAYERS ]
     messages:
       - $ref: "#/channels/game/messages/START_GAME"
   receivePushTile:
@@ -231,6 +247,16 @@ operations:
       oder bewusstem Verlassen rückt sofort der nächste nach.
     messages:
       - $ref: "#/channels/game/messages/CONNECT_ACK"
+  sendLobbySettings:
+    action: send
+    channel:
+      $ref: "#/channels/game"
+    summary: Lobby-Einstellungen und erlaubte Werte
+    description: Nach CONNECT_ACK an den beitretenden oder wiederverbundenen Client und nach jeder akzeptierten
+      UPDATE_LOBBY_SETTINGS an alle Lobby-Spieler. settings sind die aktuell gültigen Einstellungen, mit denen
+      START_GAME die Partie startet; defaults und limits beschreiben die vom Server erlaubten Werte.
+    messages:
+      - $ref: "#/channels/game/messages/LOBBY_SETTINGS"
   sendLobbyState:
     action: send
     channel:
@@ -432,31 +458,50 @@ components:
       x-delivery: client to server
       x-source-pages:
         - 14
+    UPDATE_LOBBY_SETTINGS:
+      name: UPDATE_LOBBY_SETTINGS
+      title: Lobby-Einstellungen ändern
+      summary: Lobby-Einstellungen ändern
+      description: Nur verbundener Admin, nur in der Lobby. Enthält die vollständigen gewünschten Einstellungen.
+        Der Server prüft sie gegen limits und sendet bei Erfolg LOBBY_SETTINGS an alle Lobby-Spieler; bei
+        Fehler bleiben die bisherigen Einstellungen gültig. Fehler NOT_ADMIN, INVALID_CONFIG,
+        GAME_ALREADY_STARTED.
+      contentType: application/json
+      payload:
+        $ref: "#/components/schemas/UpdateLobbySettingsEnvelope"
+      examples:
+        - name: update_lobby_settings
+          summary: Admin reduziert die Spieleranzahl auf 3
+          payload:
+            type: UPDATE_LOBBY_SETTINGS
+            data:
+              settings:
+                boardSize:
+                  rows: 7
+                  cols: 7
+                maxPlayers: 3
+                treasureCardCount: 6
+                gameDurationInSeconds: 1800
+                turnTimeoutInSeconds: 30
+                bonusSpawnInterval: 3
+      x-delivery: client to server
     START_GAME:
       name: START_GAME
-      title: Partie starten und konfigurieren
-      summary: Partie starten und konfigurieren
-      description: Nur verbundener Admin, mindestens 2 Spieler. Wartet der Admin auf Reconnect, kann niemand
-        starten; getrennte Nicht-Admins verhindern den Start nicht und werden mit reserviertem Platz
-        aufgenommen. GAME_STARTED, Full-State und private NEXT_TREASURE folgen. Fehler NOT_ADMIN,
-        NOT_ENOUGH_PLAYERS, INVALID_CONFIG.
+      title: Partie mit den Lobby-Einstellungen starten
+      summary: Partie mit den Lobby-Einstellungen starten
+      description: Nur verbundener Admin, mindestens 2 Spieler. data ist leer; gestartet wird mit den zuletzt per
+        LOBBY_SETTINGS bestätigten Einstellungen. Wartet der Admin auf Reconnect, kann niemand starten; getrennte
+        Nicht-Admins verhindern den Start nicht und werden mit reserviertem Platz aufgenommen. GAME_STARTED,
+        Full-State und private NEXT_TREASURE folgen. Fehler NOT_ADMIN, NOT_ENOUGH_PLAYERS.
       contentType: application/json
       payload:
         $ref: "#/components/schemas/StartGameEnvelope"
       examples:
         - name: start_game
-          summary: Partie starten und konfigurieren
+          summary: Partie starten
           payload:
             type: START_GAME
-            data:
-              boardSize:
-                rows: 7
-                cols: 7
-              maxPlayers: 4
-              treasureCardCount: 6
-              gameDurationInSeconds: 1800
-              turnTimeoutInSeconds: 30
-              bonusSpawnInterval: 3
+            data: {}
       x-delivery: client to server
       x-source-pages:
         - 15
@@ -1115,6 +1160,57 @@ components:
       x-delivery: broadcast
       x-source-pages:
         - 34
+    LOBBY_SETTINGS:
+      name: LOBBY_SETTINGS
+      title: Lobby-Einstellungen und erlaubte Werte
+      summary: Lobby-Einstellungen und erlaubte Werte
+      description: Nach CONNECT_ACK an den beitretenden oder wiederverbundenen Client und nach jeder akzeptierten
+        UPDATE_LOBBY_SETTINGS an alle Lobby-Spieler. settings sind die aktuell gültigen Einstellungen, mit denen
+        START_GAME die Partie startet; defaults und limits beschreiben die vom Server erlaubten Werte.
+      contentType: application/json
+      payload:
+        $ref: "#/components/schemas/LobbySettingsEnvelope"
+      examples:
+        - name: lobby_settings
+          summary: Aktuelle Einstellungen mit Standardwerten und Grenzen
+          payload:
+            type: LOBBY_SETTINGS
+            data:
+              settings:
+                boardSize:
+                  rows: 7
+                  cols: 7
+                maxPlayers: 4
+                treasureCardCount: 6
+                gameDurationInSeconds: 1800
+                turnTimeoutInSeconds: 30
+                bonusSpawnInterval: 3
+              defaults:
+                boardSize:
+                  rows: 7
+                  cols: 7
+                maxPlayers: 4
+                treasureCardCount: 6
+                gameDurationInSeconds: 0
+                turnTimeoutInSeconds: 30
+                bonusSpawnInterval: 3
+              limits:
+                boardSize:
+                  minimum: 3
+                  maximum: 11
+                maxPlayers:
+                  minimum: 2
+                  maximum: 4
+                treasureCardCount:
+                  minimum: 0
+                  maximum: 24
+                gameDurationInSeconds:
+                  minimum: 0
+                turnTimeoutInSeconds:
+                  minimum: 0
+                bonusSpawnInterval:
+                  minimum: 0
+      x-delivery: unicast on join and reconnect; broadcast after change
     ACHIEVEMENT_CATALOG:
       name: ACHIEVEMENT_CATALOG
       title: Mögliche Achievements dieser Partie
@@ -1732,13 +1828,13 @@ components:
         - const: GAME_ALREADY_STARTED
           description: Die Partie läuft bereits; ein Beitritt ohne gültiges identifierToken wird abgelehnt.
         - const: NOT_ADMIN
-          description: Ein Spieler ohne Admin-Rechte versucht START_GAME aufzurufen.
+          description: Ein Spieler ohne Admin-Rechte versucht START_GAME oder UPDATE_LOBBY_SETTINGS aufzurufen.
         - const: NOT_ENOUGH_PLAYERS
           description: START_GAME wurde mit weniger als zwei Spielern aufgerufen.
         - const: INVALID_CONFIG
-          description: Ungültige START_GAME-Konfiguration; dokumentierter Auslöser sind rows oder cols, die gerade
-            oder kleiner als drei sind.
-      description: Standardisierte Fehlercodes aus der PDF-Tabelle plus INVALID_CONFIG aus START_GAME. Falsche
+          description: Ungültige Einstellungen in UPDATE_LOBBY_SETTINGS, z. B. Werte außerhalb von limits oder rows
+            bzw. cols, die gerade oder kleiner als drei sind.
+      description: Standardisierte Fehlercodes aus der PDF-Tabelle plus INVALID_CONFIG aus UPDATE_LOBBY_SETTINGS. Falsche
         Zugphasen werden durch INVALID_TURN_PHASE gemeldet.
     ConnectData:
       type: object
@@ -1754,7 +1850,7 @@ components:
       type: object
       properties: {}
       additionalProperties: false
-    StartGameData:
+    GameSettings:
       type: object
       properties:
         boardSize:
@@ -1783,6 +1879,39 @@ components:
           minimum: 0
       required:
         - boardSize
+    GameSettingLimit:
+      type: object
+      properties:
+        minimum:
+          type: integer
+        maximum:
+          type: integer
+      description: Erlaubter Bereich einer Einstellung; fehlt maximum, gibt es keine Obergrenze.
+    LobbySettingsData:
+      type: object
+      properties:
+        settings:
+          $ref: "#/components/schemas/GameSettings"
+        defaults:
+          $ref: "#/components/schemas/GameSettings"
+        limits:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/GameSettingLimit"
+          description: Schlüssel ist der Feldname aus GameSettings; boardSize gilt für rows und cols.
+      required:
+        - settings
+        - defaults
+        - limits
+    UpdateLobbySettingsData:
+      type: object
+      properties:
+        settings:
+          $ref: "#/components/schemas/GameSettings"
+      required:
+        - settings
+      description: Vollständige gewünschte Einstellungen; der Client übernimmt die aktuellen settings aus
+        LOBBY_SETTINGS und ändert nur die gewünschten Werte.
     MoveFigureData:
       type: object
       properties:
@@ -2249,7 +2378,7 @@ components:
           type: string
           const: START_GAME
         data:
-          $ref: "#/components/schemas/StartGameData"
+          $ref: "#/components/schemas/EmptyData"
       description: Vollständige WebSocket-Nachricht einschließlich type/data-Envelope.
       required:
         - type
@@ -2430,6 +2559,30 @@ components:
           const: BONUS_USED
         data:
           $ref: "#/components/schemas/BonusUsedData"
+      description: Vollständige WebSocket-Nachricht einschließlich type/data-Envelope.
+      required:
+        - type
+        - data
+    UpdateLobbySettingsEnvelope:
+      type: object
+      properties:
+        type:
+          type: string
+          const: UPDATE_LOBBY_SETTINGS
+        data:
+          $ref: "#/components/schemas/UpdateLobbySettingsData"
+      description: Vollständige WebSocket-Nachricht einschließlich type/data-Envelope.
+      required:
+        - type
+        - data
+    LobbySettingsEnvelope:
+      type: object
+      properties:
+        type:
+          type: string
+          const: LOBBY_SETTINGS
+        data:
+          $ref: "#/components/schemas/LobbySettingsData"
       description: Vollständige WebSocket-Nachricht einschließlich type/data-Envelope.
       required:
         - type
