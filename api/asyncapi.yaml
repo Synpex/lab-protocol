@@ -1993,7 +1993,6 @@ components:
           maximum: 4
         treasureCardCount:
           type: integer
-          default: 6
           description: Pro Spieler. treasureCardCount × maxPlayers höchstens 24; der Server prüft das bei
             UPDATE_LOBBY_SETTINGS.
           minimum: 0
@@ -2010,8 +2009,15 @@ components:
           type: integer
           description: Rundenabstand; Bedeutung von 0 und Default nicht festgelegt.
           minimum: 0
+      description: Vollständige Einstellungen einer Partie; alle Felder sind Pflicht. Standardwerte nennt der
+        Server in LOBBY_SETTINGS.defaults.
       required:
         - boardSize
+        - maxPlayers
+        - treasureCardCount
+        - gameDurationInSeconds
+        - turnTimeoutInSeconds
+        - bonusSpawnInterval
     GameSettingLimit:
       type: object
       properties:
@@ -2044,7 +2050,7 @@ components:
       required:
         - settings
       description: Vollständige gewünschte Einstellungen; der Client übernimmt die aktuellen settings aus
-        LOBBY_SETTINGS und ändert nur die gewünschten Werte.
+        LOBBY_SETTINGS und ändert nur die gewünschten Werte. Fehlt ein Feld, ist die Nachricht ungültig.
     MoveFigureData:
       type: object
       properties:

@@ -168,6 +168,12 @@ checkRest(schema('HeartbeatServerRequest'), { status: 'lobby', currentPlayers: 2
 for (const value of [3, 5, 7, 9, 11, 13, 15]) checkGame(schema('BoardDimension'), value, `odd board dimension ${value}`);
 for (const value of [0, 1, 2, 4, 6, 16, 17]) checkGame(schema('BoardDimension'), value, `invalid board dimension ${value}`, false);
 checkGame(schema('BoardSize'), { rows: 7, cols: 15 }, 'rectangular board');
+const settings = { boardSize: { rows: 7, cols: 7 }, maxPlayers: 4, treasureCardCount: 6, gameDurationInSeconds: 0, turnTimeoutInSeconds: 30, bonusSpawnInterval: 3 };
+checkGame(schema('UpdateLobbySettingsData'), { settings }, 'complete lobby settings');
+for (const field of Object.keys(settings)) {
+  const { [field]: _, ...incomplete } = settings;
+  checkGame(schema('UpdateLobbySettingsData'), { settings: incomplete }, `lobby settings without ${field}`, false);
+}
 checkGame(schema('ConnectEnvelope'), { type: 'CONNECT', data: { username: 'Alice' } }, 'connect valid');
 checkGame(schema('ConnectEnvelope'), { type: 'MOVE_FIGURE', data: { username: 'Alice' } }, 'wrong envelope type', false);
 checkGame(schema('ConnectEnvelope'), { type: 'CONNECT' }, 'missing envelope data', false);
