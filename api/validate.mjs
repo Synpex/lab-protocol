@@ -210,6 +210,11 @@ for (const reason of ['HOME_REACHED_ALL_TREASURES', 'TIME_UP', 'TOO_FEW_PLAYERS'
 }
 checkGame(schema('GameOverReason'), 'DRAW', 'unknown game over reason', false);
 checkGame(schema('GameOverReason'), 'time_up', 'game over reason is case-sensitive', false);
+for (const reason of ['TIMEOUT', 'LEFT', 'PROTOCOL_VIOLATION']) {
+  checkGame(schema('PlayerDisconnectedData'), { playerId: 'p-102', reason }, `disconnect reason ${reason}`);
+}
+checkGame(schema('PlayerDisconnectedData'), { playerId: 'p-102', reason: 'KICKED' }, 'unknown disconnect reason', false);
+checkGame(schema('PlayerDisconnectedData'), { playerId: 'p-102', reason: 'left' }, 'disconnect reason is case-sensitive', false);
 checkGame(schema('BonusUsedData'), { playerId: 'p-101', bonusType: 'BEAM', details: { swappedWithPlayerId: 'p-102' } }, 'beam requires coordinates', false);
 const firstPush = { rowIndex: 1, columnIndex: 0, rotation: 1, direction: 'RIGHT' };
 checkGame(schema('BonusUsedData'), { playerId: 'p-101', bonusType: 'PUSH_TWICE', details: { turnState: 'WAITING_FOR_PUSH' } }, 'double push reports pushes, not a phase', false);

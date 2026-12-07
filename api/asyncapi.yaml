@@ -380,8 +380,10 @@ operations:
     channel:
       $ref: "#/channels/game"
     summary: Spieler ausgeschieden
-    description: Nach bewusstem Verlassen oder Ablauf des 33-Sekunden-Reconnect-Fensters (TIMEOUT). In der
-      Partie Figur entfernen, keine weiteren Züge vergeben und bei aktivem Spieler den nächsten aktivieren;
+    description: Nur bei endgültigem Ausscheiden durch bewusstes Verlassen (LEFT), Ablauf des
+      33-Sekunden-Reconnect-Fensters (TIMEOUT) oder Ausschluss wegen Protokollverstößen
+      (PROTOCOL_VIOLATION). Ein vorübergehender Verbindungsabbruch wird nur per PLAYER_UPDATED mit
+      isConnected false gemeldet. In der Partie Figur entfernen, keine weiteren Züge vergeben und bei aktivem Spieler den nächsten aktivieren;
       der Spieler bleibt mit hasLeft true und currentPosition null in players und in der Rangliste.
     messages:
       - $ref: "#/channels/game/messages/PLAYER_DISCONNECTED"
@@ -1356,7 +1358,10 @@ components:
       name: PLAYER_DISCONNECTED
       title: Spieler ausgeschieden
       summary: Spieler ausgeschieden
-      description: Nach bewusstem Verlassen oder Ablauf des 33-Sekunden-Reconnect-Fensters (TIMEOUT). In der
+      description: Nur bei endgültigem Ausscheiden durch bewusstes Verlassen (LEFT), Ablauf des
+        33-Sekunden-Reconnect-Fensters (TIMEOUT) oder Ausschluss wegen Protokollverstößen
+        (PROTOCOL_VIOLATION). Ein vorübergehender Verbindungsabbruch wird nur per PLAYER_UPDATED mit
+        isConnected false gemeldet. In der
         Partie Figur entfernen, keine weiteren Züge vergeben und bei aktivem Spieler den nächsten aktivieren;
         der Spieler bleibt mit hasLeft true und currentPosition null in players und in der Rangliste.
       contentType: application/json
@@ -1512,6 +1517,15 @@ components:
         erreicht. TIME_UP: gameEndTime erreicht, bei unbegrenzter Spielzeit nach 24 Stunden. TOO_FEW_PLAYERS:
         weniger als zwei Spieler mit hasLeft false verbleiben. ADMIN_ABORT: Partie durch den Spielleiter
         abgebrochen; dafür gibt es keinen Client-Befehl, der Server löst es selbst aus."
+    PlayerDisconnectedReason:
+      type: string
+      enum:
+        - TIMEOUT
+        - LEFT
+        - PROTOCOL_VIOLATION
+      description: "Grund für das endgültige Ausscheiden. TIMEOUT: 33-Sekunden-Reconnect-Fenster abgelaufen.
+        LEFT: Spieler hat per DISCONNECT bewusst verlassen. PROTOCOL_VIOLATION: Spieler wegen
+        Protokollverstößen ausgeschlossen."
     BonusType:
       type: string
       enum:
@@ -1742,9 +1756,9 @@ components:
           description: false während des 33-Sekunden-Reconnect-Fensters und nach dem Verlassen der Partie.
         hasLeft:
           type: boolean
-          description: true, wenn der Spieler die Partie bewusst verlassen hat oder sein Reconnect-Fenster
-            abgelaufen ist. Die Figur ist entfernt (currentPosition null) und er erhält keine Züge mehr, bleibt
-            aber in players und in der Rangliste. hasLeft true impliziert isConnected false.
+          description: true, wenn der Spieler die Partie bewusst verlassen hat, ausgeschlossen wurde oder sein
+            Reconnect-Fenster abgelaufen ist. Die Figur ist entfernt (currentPosition null) und er erhält keine
+            Züge mehr, bleibt aber in players und in der Rangliste. hasLeft true impliziert isConnected false.
         isAiControlled:
           type: boolean
       description: Teilnehmer der Partie. Alle Spieler, die beim Spielstart dabei waren, bleiben in players;
@@ -1859,8 +1873,8 @@ components:
           type: boolean
         hasLeft:
           type: boolean
-          description: true, wenn der Spieler die Partie vor dem Ende verlassen hat oder sein Reconnect-Fenster
-            abgelaufen ist. Der Eintrag bleibt mit Punkten und Kennzahlen erhalten.
+          description: true, wenn der Spieler die Partie vor dem Ende verlassen hat, ausgeschlossen wurde oder sein
+            Reconnect-Fenster abgelaufen ist. Der Eintrag bleibt mit Punkten und Kennzahlen erhalten.
         scoreBreakdown:
           type: object
           properties:
@@ -2395,8 +2409,7 @@ components:
         playerId:
           $ref: "#/components/schemas/PlayerId"
         reason:
-          type: string
-          description: TIMEOUT ist dokumentiert; keine vollständige Liste von Gründen festgelegt.
+          $ref: "#/components/schemas/PlayerDisconnectedReason"
       required:
         - playerId
         - reason
