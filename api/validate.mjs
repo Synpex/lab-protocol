@@ -174,6 +174,15 @@ checkGame(schema('ConnectEnvelope'), { type: 'CONNECT', data: { username: '' } }
 checkGame(schema('UseBonusData'), { bonusType: 'BEAM', params: { targetPlayerId: 'p-102' } }, 'wrong bonus params', false);
 checkGame(schema('UseBonusData'), { bonusType: 'PUSH_FIXED', params: { rowIndex: 0, columnIndex: 3, rotation: 0, direction: 'DOWN' } }, 'fixed push must be even', false);
 checkGame(schema('UseBonusData'), { bonusType: 'PUSH_FIXED', params: { rowIndex: 0, columnIndex: 2, rotation: 3, direction: 'DOWN' } }, 'fixed push valid');
+for (const bonusType of ['BEAM', 'SWAP', 'PUSH_FIXED', 'PUSH_TWICE']) {
+  checkGame(schema('UseBonusData'), { bonusType, params: {} }, `activate ${bonusType}`);
+}
+checkGame(schema('UseBonusData'), { bonusType: 'PUSH_TWICE', params: { pushes: 2 } }, 'activation params must be empty', false);
+checkGame(schema('UseBonusData'), { bonusType: 'TELEPORT', params: {} }, 'unknown bonus cannot be activated', false);
+const turnInfo = { activePlayerId: 'p-101', turnState: 'WAITING_FOR_PUSH', turnEndTime: '2026-09-15T18:02:30Z', reachablePositions: [] };
+checkGame(schema('CurrentTurnInfo'), { ...turnInfo, activeBonus: 'PUSH_TWICE', remainingPushes: 2 }, 'double push pending');
+checkGame(schema('CurrentTurnInfo'), { ...turnInfo, activeBonus: null, remainingPushes: 3 }, 'at most two pushes', false);
+checkGame(schema('CurrentTurnInfo'), turnInfo, 'turn info requires bonus state', false);
 for (const [direction, rowIndex, columnIndex] of [['RIGHT', 1, 0], ['LEFT', 1, 6], ['DOWN', 0, 3], ['UP', 6, 3]]) {
   checkGame(schema('PushTileData'), { direction, rowIndex, columnIndex, rotation: 1 }, `push from ${direction}`);
 }
@@ -197,7 +206,10 @@ for (const [name, value] of [
 checkGame(schema('NextTreasureData'), { treasureId: null, name: null, remainingTreasureCount: 0 }, 'return home after last treasure');
 checkGame(schema('TurnState'), 'WAITING_FOR_BONUS_USE', 'bonus phase');
 checkGame(schema('BonusUsedData'), { playerId: 'p-101', bonusType: 'BEAM', details: { swappedWithPlayerId: 'p-102' } }, 'beam requires coordinates', false);
-checkGame(schema('BonusUsedData'), { playerId: 'p-101', bonusType: 'PUSH_TWICE', details: { turnState: 'WAITING_FOR_MOVE' } }, 'double push must grant push phase', false);
+const firstPush = { rowIndex: 1, columnIndex: 0, rotation: 1, direction: 'RIGHT' };
+checkGame(schema('BonusUsedData'), { playerId: 'p-101', bonusType: 'PUSH_TWICE', details: { turnState: 'WAITING_FOR_PUSH' } }, 'double push reports pushes, not a phase', false);
+checkGame(schema('BonusUsedData'), { playerId: 'p-101', bonusType: 'PUSH_TWICE', details: { pushes: [firstPush] } }, 'double push needs two pushes', false);
+checkGame(schema('BonusUsedData'), { playerId: 'p-101', bonusType: 'PUSH_TWICE', details: { pushes: [firstPush, { ...firstPush, rowIndex: 3, columnIndex: 6, direction: 'LEFT' }] } }, 'double push with two pushes');
 checkGame(schema('ErrorCode'), 'INVALID_ACTION', 'removed error code', false);
 checkGame(schema('Tile'), { entrances: ['UP', 'RIGHT'], rotation: 0, treasure: { id: 4, name: 'Krone' }, bonus: 'BEAM', isFixed: false }, 'bonus and treasure cannot coexist', false);
 checkGame(schema('Coordinates'), { row: -1, column: 0 }, 'negative coordinate', false);

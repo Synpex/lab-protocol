@@ -17,8 +17,10 @@ Der Betreiber hinterlegt pro Team einen Key in `DIRECTORY_API_KEYS` (`team:key`,
 - `ROTATE_SPARE_TILE` und `INVALID_ACTION` entfallen.
 - `START_GAME` sendet keine Einstellungen mehr (`data: {}`); der Admin ändert sie vorher per `UPDATE_LOBBY_SETTINGS`, der Server bestätigt mit `LOBBY_SETTINGS`.
 - `PUSH_TILE`, `PUSH_FIXED` und `board.lastPush` nutzen `rowIndex`, `columnIndex`, `direction` und `rotation` statt `rowOrColIndex`.
-- Neue Phase: `WAITING_FOR_BONUS_USE`. `PASS_MOVE` überspringt hier die Bonusphase; in `WAITING_FOR_MOVE` beendet es den Zug.
-- `BONUS_USED.details` enthält je Bonustyp unterschiedliche Felder.
+- Zugablauf: Bonus aktivieren → schieben → ziehen. Jeder Zug beginnt in `WAITING_FOR_BONUS_USE`; dort aktiviert `USE_BONUS` mit leeren `params` höchstens einen Bonus, `PASS_MOVE` geht ohne Bonus weiter zu `WAITING_FOR_PUSH`.
+- Aktive Boni: `PUSH_TWICE` erlaubt zwei `PUSH_TILE`; `PUSH_FIXED` ersetzt das Schieben per `USE_BONUS`; `BEAM` und `SWAP` ersetzen nach dem normalen Schieben das Ziehen per `USE_BONUS` und beenden den Zug.
+- `CurrentTurnInfo` enthält neu `activeBonus` (null ohne Bonus) und `remainingPushes` (0–2).
+- `BONUS_USED` kommt erst, wenn die Wirkung abgeschlossen ist; `details` enthält je Bonustyp unterschiedliche Felder, bei `PUSH_TWICE` beide Schübe in `pushes`.
 - Schatz-IDs liegen zwischen 0 und 23. Bei `remainingTreasureCount: 0` sind `treasureId` und `name` null; das Ziel ist die eigene `homePosition`.
 
 Felder, Bonusphasen und Beispiele stehen in der [WebSocket-Referenz](https://synpex.github.io/lab-protocol/websocket/). Die Vertragsversion ist unabhängig von `SERVER_INFO.serverVersion`; eine Versionsaushandlung ist nicht definiert.

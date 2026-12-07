@@ -156,8 +156,10 @@ operations:
       Einfügeposition am Boardrand; direction die Schieberichtung und rotation die absolute Orientierung
       (0/90/180/270° im Uhrzeigersinn). Regulär ungerade innere Zeilen/Spalten; direkten Gegenschub des
       Vorzugs ablehnen. Figuren auf herausgeschobener Kachel per Wrap-Around auf die gegenüberliegende
-      eingeschobene Kachel setzen. Danach WAITING_FOR_BONUS_USE und vollständiges GAME_STATE_UPDATE.
-      Fehler INVALID_PUSH, NOT_YOUR_TURN, INVALID_TURN_PHASE.
+      eingeschobene Kachel setzen. Danach WAITING_FOR_MOVE und vollständiges GAME_STATE_UPDATE. Bei aktivem
+      PUSH_TWICE zwei PUSH_TILE; nach dem ersten bleibt WAITING_FOR_PUSH mit remainingPushes 1, der zweite
+      darf den ersten nicht direkt zurückschieben. Bei aktivem PUSH_FIXED nicht erlaubt, der Schub erfolgt
+      per USE_BONUS. Fehler INVALID_PUSH, NOT_YOUR_TURN, INVALID_TURN_PHASE.
     x-error-codes:
       - INVALID_PUSH
       - NOT_YOUR_TURN
@@ -169,21 +171,22 @@ operations:
     channel:
       $ref: "#/channels/game"
     summary: Figur zu erreichbarem Ziel ziehen
-    description: Nur WAITING_FOR_MOVE. Ziel muss über offene Gänge erreichbar und frei sein. Über andere
-      Figuren darf hinweggezogen werden. Nur Zielfeld sammelt Schätze/Boni; Schritte gemäß Q&A über
-      kürzesten Weg. Danach nächster Spieler. Fehler TARGET_UNREACHABLE, POSITION_OCCUPIED.
-    x-error-codes: [ TARGET_UNREACHABLE, POSITION_OCCUPIED ]
+    description: Nur WAITING_FOR_MOVE und nicht bei aktivem BEAM oder SWAP; dann ersetzt USE_BONUS die
+      Bewegung. Ziel muss über offene Gänge erreichbar und frei sein. Über andere Figuren darf hinweggezogen
+      werden. Nur Zielfeld sammelt Schätze/Boni; Schritte gemäß Q&A über kürzesten Weg. Danach nächster
+      Spieler. Fehler TARGET_UNREACHABLE, POSITION_OCCUPIED, INVALID_TURN_PHASE.
+    x-error-codes: [ TARGET_UNREACHABLE, POSITION_OCCUPIED, INVALID_TURN_PHASE ]
     messages:
       - $ref: "#/channels/game/messages/MOVE_FIGURE"
   receivePassMove:
     action: receive
     channel:
       $ref: "#/channels/game"
-    summary: Bonusphase überspringen oder Zug ohne Bewegung beenden
-    description: "Phasenabhängig, nur aktiver Spieler: In WAITING_FOR_BONUS_USE wird ausschließlich die
-      Bonusphase übersprungen, die Figur bleibt stehen und derselbe Spieler wechselt zu WAITING_FOR_MOVE.
-      In WAITING_FOR_MOVE wird ohne Bewegung der Zug beendet und der nächste Spieler beginnt in
-      WAITING_FOR_PUSH. In WAITING_FOR_PUSH nicht erlaubt. Jeder Wechsel wird als vollständiges
+    summary: Ohne Bonus fortfahren oder Zug ohne Bewegung beenden
+    description: "Phasenabhängig, nur aktiver Spieler: In WAITING_FOR_BONUS_USE wird kein Bonus aktiviert
+      und derselbe Spieler wechselt zu WAITING_FOR_PUSH. In WAITING_FOR_MOVE wird ohne Bewegung der Zug
+      beendet und der nächste Spieler beginnt in WAITING_FOR_BONUS_USE; bei aktivem BEAM oder SWAP verfällt
+      der bereits verbrauchte Bonus. In WAITING_FOR_PUSH nicht erlaubt. Jeder Wechsel wird als vollständiges
       GAME_STATE_UPDATE gesendet. Fehler NOT_YOUR_TURN, INVALID_TURN_PHASE."
     messages:
       - $ref: "#/channels/game/messages/PASS_MOVE"
@@ -194,16 +197,15 @@ operations:
     action: receive
     channel:
       $ref: "#/channels/game"
-    summary: Bonus aus Inventar verwenden
-    description: Nur aktiver Spieler; Bonus muss im Inventar verfügbar sein und wird bei erfolgreicher
-      Nutzung einmalig verbraucht. BEAM und SWAP sind in WAITING_FOR_BONUS_USE erlaubt und führen danach
-      zu WAITING_FOR_MOVE. BEAM teleportiert auf ein freies Feld; SWAP tauscht mit einem anderen Spieler.
-      PUSH_FIXED ist in WAITING_FOR_PUSH erlaubt und schiebt mit seinen params direkt eine gerade innere
-      Zeile/Spalte; danach WAITING_FOR_BONUS_USE. PUSH_TWICE ist wie bisher in WAITING_FOR_MOVE nach dem
-      ersten Schub erlaubt und setzt auf WAITING_FOR_PUSH zurück; der folgende Schub erfolgt mit
-      PUSH_TILE. BONUS_USED mit typabhängigen details und vollständiges GAME_STATE_UPDATE folgen.
-      PASS_MOVE überspringt eine ungenutzte Bonusphase. Fehler BONUS_NOT_AVAILABLE, INVALID_BONUS_TARGET,
-      NOT_YOUR_TURN, INVALID_TURN_PHASE.
+    summary: Bonus aktivieren oder ausführen
+    description: Nur aktiver Spieler, höchstens ein Bonus pro Zug. Aktivieren in WAITING_FOR_BONUS_USE mit
+      bonusType und leeren params; der Bonus muss im Inventar sein, wird sofort verbraucht und als activeBonus
+      gesetzt, danach WAITING_FOR_PUSH. Ausführen nur für den activeBonus mit params. PUSH_FIXED in
+      WAITING_FOR_PUSH statt PUSH_TILE, danach WAITING_FOR_MOVE. BEAM (freies Zielfeld) und SWAP (anderer
+      Spieler) in WAITING_FOR_MOVE statt MOVE_FIGURE; danach endet der Zug. PUSH_TWICE hat keinen
+      Ausführungsbefehl, beide Schübe erfolgen per PUSH_TILE. Nach abgeschlossener Wirkung folgen BONUS_USED
+      mit typabhängigen details und vollständiges GAME_STATE_UPDATE. Fehler BONUS_NOT_AVAILABLE,
+      INVALID_BONUS_TARGET, NOT_YOUR_TURN, INVALID_TURN_PHASE.
     x-error-codes:
       - BONUS_NOT_AVAILABLE
       - INVALID_BONUS_TARGET
@@ -322,10 +324,10 @@ operations:
     channel:
       $ref: "#/channels/game"
     summary: Bonus erfolgreich verbraucht
-    description: "Broadcast nach erfolgreicher Bonusnutzung. details ist je bonusType getrennt spezifiziert:
-      BEAM → targetCoordinates, SWAP → swappedWithPlayerId, PUSH_FIXED →
-      rowIndex/columnIndex/rotation/direction, PUSH_TWICE → turnState WAITING_FOR_PUSH. Danach
-      vollständiges GAME_STATE_UPDATE als verbindlicher Zustand."
+    description: "Broadcast, sobald die Wirkung des aktivierten Bonus abgeschlossen ist; bei PUSH_TWICE nach
+      dem zweiten Schub. details ist je bonusType getrennt spezifiziert: BEAM → targetCoordinates, SWAP →
+      swappedWithPlayerId, PUSH_FIXED → rowIndex/columnIndex/rotation/direction, PUSH_TWICE → pushes mit
+      beiden Schüben. Danach vollständiges GAME_STATE_UPDATE als verbindlicher Zustand."
     messages:
       - $ref: "#/channels/game/messages/BONUS_USED"
   sendAchievementCatalog:
@@ -513,8 +515,11 @@ components:
         Einfügeposition am Boardrand; direction die Schieberichtung und rotation die absolute
         Orientierung (0/90/180/270° im Uhrzeigersinn). Regulär ungerade innere Zeilen/Spalten; direkten
         Gegenschub des Vorzugs ablehnen. Figuren auf herausgeschobener Kachel per Wrap-Around auf die
-        gegenüberliegende eingeschobene Kachel setzen. Danach WAITING_FOR_BONUS_USE und vollständiges
-        GAME_STATE_UPDATE. Fehler INVALID_PUSH, NOT_YOUR_TURN, INVALID_TURN_PHASE.
+        gegenüberliegende eingeschobene Kachel setzen. Danach WAITING_FOR_MOVE und vollständiges
+        GAME_STATE_UPDATE. Bei aktivem PUSH_TWICE zwei PUSH_TILE; nach dem ersten bleibt WAITING_FOR_PUSH
+        mit remainingPushes 1, der zweite darf den ersten nicht direkt zurückschieben. Bei aktivem
+        PUSH_FIXED nicht erlaubt, der Schub erfolgt per USE_BONUS. Fehler INVALID_PUSH, NOT_YOUR_TURN,
+        INVALID_TURN_PHASE.
       contentType: application/json
       payload:
         $ref: "#/components/schemas/PushTileEnvelope"
@@ -544,9 +549,10 @@ components:
       name: MOVE_FIGURE
       title: Figur zu erreichbarem Ziel ziehen
       summary: Figur zu erreichbarem Ziel ziehen
-      description: Nur WAITING_FOR_MOVE. Ziel muss über offene Gänge erreichbar und frei sein. Über andere
-        Figuren darf hinweggezogen werden. Nur Zielfeld sammelt Schätze/Boni; Schritte gemäß Q&A über
-        kürzesten Weg. Danach nächster Spieler. Fehler TARGET_UNREACHABLE, POSITION_OCCUPIED.
+      description: Nur WAITING_FOR_MOVE und nicht bei aktivem BEAM oder SWAP; dann ersetzt USE_BONUS die
+        Bewegung. Ziel muss über offene Gänge erreichbar und frei sein. Über andere Figuren darf
+        hinweggezogen werden. Nur Zielfeld sammelt Schätze/Boni; Schritte gemäß Q&A über kürzesten Weg.
+        Danach nächster Spieler. Fehler TARGET_UNREACHABLE, POSITION_OCCUPIED, INVALID_TURN_PHASE.
       contentType: application/json
       payload:
         $ref: "#/components/schemas/MoveFigureEnvelope"
@@ -564,19 +570,19 @@ components:
         - 19
     PASS_MOVE:
       name: PASS_MOVE
-      title: Bonusphase überspringen oder Zug ohne Bewegung beenden
-      summary: Bonusphase überspringen oder Zug ohne Bewegung beenden
-      description: "Phasenabhängig, nur aktiver Spieler: In WAITING_FOR_BONUS_USE wird ausschließlich die
-        Bonusphase übersprungen, die Figur bleibt stehen und derselbe Spieler wechselt zu
-        WAITING_FOR_MOVE. In WAITING_FOR_MOVE wird ohne Bewegung der Zug beendet und der nächste Spieler
-        beginnt in WAITING_FOR_PUSH. In WAITING_FOR_PUSH nicht erlaubt. Jeder Wechsel wird als
+      title: Ohne Bonus fortfahren oder Zug ohne Bewegung beenden
+      summary: Ohne Bonus fortfahren oder Zug ohne Bewegung beenden
+      description: "Phasenabhängig, nur aktiver Spieler: In WAITING_FOR_BONUS_USE wird kein Bonus aktiviert
+        und derselbe Spieler wechselt zu WAITING_FOR_PUSH. In WAITING_FOR_MOVE wird ohne Bewegung der Zug
+        beendet und der nächste Spieler beginnt in WAITING_FOR_BONUS_USE; bei aktivem BEAM oder SWAP
+        verfällt der bereits verbrauchte Bonus. In WAITING_FOR_PUSH nicht erlaubt. Jeder Wechsel wird als
         vollständiges GAME_STATE_UPDATE gesendet. Fehler NOT_YOUR_TURN, INVALID_TURN_PHASE."
       contentType: application/json
       payload:
         $ref: "#/components/schemas/PassMoveEnvelope"
       examples:
         - name: skip_bonus_phase
-          summary: "In WAITING_FOR_BONUS_USE: gleiche Person darf danach ziehen"
+          summary: "In WAITING_FOR_BONUS_USE: ohne Bonus weiter zum Schieben"
           payload:
             type: PASS_MOVE
             data: {}
@@ -590,39 +596,36 @@ components:
         - 20
     USE_BONUS:
       name: USE_BONUS
-      title: Bonus aus Inventar verwenden
-      summary: Bonus aus Inventar verwenden
-      description: Nur aktiver Spieler; Bonus muss im Inventar verfügbar sein und wird bei erfolgreicher
-        Nutzung einmalig verbraucht. BEAM und SWAP sind in WAITING_FOR_BONUS_USE erlaubt und führen
-        danach zu WAITING_FOR_MOVE. BEAM teleportiert auf ein freies Feld; SWAP tauscht mit einem anderen
-        Spieler. PUSH_FIXED ist in WAITING_FOR_PUSH erlaubt und schiebt mit seinen params direkt eine
-        gerade innere Zeile/Spalte; danach WAITING_FOR_BONUS_USE. PUSH_TWICE ist wie bisher in
-        WAITING_FOR_MOVE nach dem ersten Schub erlaubt und setzt auf WAITING_FOR_PUSH zurück; der
-        folgende Schub erfolgt mit PUSH_TILE. BONUS_USED mit typabhängigen details und vollständiges
-        GAME_STATE_UPDATE folgen. PASS_MOVE überspringt eine ungenutzte Bonusphase. Fehler
-        BONUS_NOT_AVAILABLE, INVALID_BONUS_TARGET, NOT_YOUR_TURN, INVALID_TURN_PHASE.
+      title: Bonus aktivieren oder ausführen
+      summary: Bonus aktivieren oder ausführen
+      description: Nur aktiver Spieler, höchstens ein Bonus pro Zug. Aktivieren in WAITING_FOR_BONUS_USE mit
+        bonusType und leeren params; der Bonus muss im Inventar sein, wird sofort verbraucht und als
+        activeBonus gesetzt, danach WAITING_FOR_PUSH. Ausführen nur für den activeBonus mit params.
+        PUSH_FIXED in WAITING_FOR_PUSH statt PUSH_TILE, danach WAITING_FOR_MOVE. BEAM (freies Zielfeld) und
+        SWAP (anderer Spieler) in WAITING_FOR_MOVE statt MOVE_FIGURE; danach endet der Zug. PUSH_TWICE hat
+        keinen Ausführungsbefehl, beide Schübe erfolgen per PUSH_TILE. Nach abgeschlossener Wirkung folgen
+        BONUS_USED mit typabhängigen details und vollständiges GAME_STATE_UPDATE. Fehler BONUS_NOT_AVAILABLE,
+        INVALID_BONUS_TARGET, NOT_YOUR_TURN, INVALID_TURN_PHASE.
       contentType: application/json
       payload:
         $ref: "#/components/schemas/UseBonusEnvelope"
       examples:
-        - name: use_bonus
-          summary: Bonus aus Inventar verwenden
+        - name: activate_push_twice
+          summary: "In WAITING_FOR_BONUS_USE: PUSH_TWICE aktivieren"
+          payload:
+            type: USE_BONUS
+            data:
+              bonusType: PUSH_TWICE
+              params: {}
+        - name: activate_beam
+          summary: "In WAITING_FOR_BONUS_USE: BEAM aktivieren, Ziel folgt nach dem Schieben"
           payload:
             type: USE_BONUS
             data:
               bonusType: BEAM
-              params:
-                targetCoordinates:
-                  row: 5
-                  column: 2
-        - name: swap
-          payload:
-            type: USE_BONUS
-            data:
-              bonusType: SWAP
-              params:
-                targetPlayerId: p-102
-        - name: push_fixed
+              params: {}
+        - name: execute_push_fixed
+          summary: "In WAITING_FOR_PUSH nach Aktivierung: Bonus-Schub in gerader Spalte"
           payload:
             type: USE_BONUS
             data:
@@ -632,12 +635,24 @@ components:
                 columnIndex: 2
                 rotation: 2
                 direction: DOWN
-        - name: push_twice
+        - name: execute_beam
+          summary: "In WAITING_FOR_MOVE nach Aktivierung: auf freies Feld teleportieren"
           payload:
             type: USE_BONUS
             data:
-              bonusType: PUSH_TWICE
-              params: {}
+              bonusType: BEAM
+              params:
+                targetCoordinates:
+                  row: 5
+                  column: 2
+        - name: execute_swap
+          summary: "In WAITING_FOR_MOVE nach Aktivierung: Position mit anderem Spieler tauschen"
+          payload:
+            type: USE_BONUS
+            data:
+              bonusType: SWAP
+              params:
+                targetPlayerId: p-102
       x-delivery: client to server
       x-source-pages:
         - 21
@@ -942,11 +957,13 @@ components:
                   isAiControlled: false
               currentTurnInfo:
                 activePlayerId: p-101
-                turnState: WAITING_FOR_PUSH
+                turnState: WAITING_FOR_BONUS_USE
                 turnEndTime: 2026-09-15T18:02:30Z
                 reachablePositions: []
-        - name: bonus_phase
-          summary: "Nach dem Schieben: optionale Bonusphase"
+                activeBonus: null
+                remainingPushes: 1
+        - name: push_twice_active
+          summary: "Nach Aktivierung von PUSH_TWICE: zwei Schübe ausstehend"
           payload:
             type: GAME_STATE_UPDATE
             data:
@@ -1056,9 +1073,11 @@ components:
                   isAiControlled: false
               currentTurnInfo:
                 activePlayerId: p-101
-                turnState: WAITING_FOR_BONUS_USE
+                turnState: WAITING_FOR_PUSH
                 turnEndTime: 2026-09-15T18:02:30Z
                 reachablePositions: []
+                activeBonus: PUSH_TWICE
+                remainingPushes: 2
       x-delivery: broadcast; unicast on reconnect
       x-source-pages:
         - 30
@@ -1108,10 +1127,10 @@ components:
       name: BONUS_USED
       title: Bonus erfolgreich verbraucht
       summary: Bonus erfolgreich verbraucht
-      description: "Broadcast nach erfolgreicher Bonusnutzung. details ist je bonusType getrennt spezifiziert:
-        BEAM → targetCoordinates, SWAP → swappedWithPlayerId, PUSH_FIXED →
-        rowIndex/columnIndex/rotation/direction, PUSH_TWICE → turnState WAITING_FOR_PUSH. Danach
-        vollständiges GAME_STATE_UPDATE als verbindlicher Zustand."
+      description: "Broadcast, sobald die Wirkung des aktivierten Bonus abgeschlossen ist; bei PUSH_TWICE nach
+        dem zweiten Schub. details ist je bonusType getrennt spezifiziert: BEAM → targetCoordinates, SWAP →
+        swappedWithPlayerId, PUSH_FIXED → rowIndex/columnIndex/rotation/direction, PUSH_TWICE → pushes mit
+        beiden Schüben. Danach vollständiges GAME_STATE_UPDATE als verbindlicher Zustand."
       contentType: application/json
       payload:
         $ref: "#/components/schemas/BonusUsedEnvelope"
@@ -1156,7 +1175,15 @@ components:
               playerId: p-101
               bonusType: PUSH_TWICE
               details:
-                turnState: WAITING_FOR_PUSH
+                pushes:
+                  - rowIndex: 1
+                    columnIndex: 0
+                    rotation: 1
+                    direction: RIGHT
+                  - rowIndex: 0
+                    columnIndex: 3
+                    rotation: 0
+                    direction: DOWN
       x-delivery: broadcast
       x-source-pages:
         - 34
@@ -1447,13 +1474,15 @@ components:
     TurnState:
       type: string
       enum:
-        - WAITING_FOR_PUSH
         - WAITING_FOR_BONUS_USE
+        - WAITING_FOR_PUSH
         - WAITING_FOR_MOVE
-      description: "WAITING_FOR_PUSH: Ersatzkachel einschieben (oder PUSH_FIXED). Danach WAITING_FOR_BONUS_USE:
-        optional BEAM/SWAP einsetzen oder mit PASS_MOVE nur diese Phase überspringen. Danach
-        WAITING_FOR_MOVE: Figur bewegen, mit PASS_MOVE den Zug beenden oder PUSH_TWICE für einen weiteren
-        Schub aktivieren. Der Server sendet jeden Phasenwechsel im vollständigen GAME_STATE_UPDATE."
+      description: "Jeder Zug beginnt in WAITING_FOR_BONUS_USE: höchstens einen Bonus per USE_BONUS aktivieren
+        oder mit PASS_MOVE ohne Bonus fortfahren. Danach WAITING_FOR_PUSH: einmal schieben (PUSH_TILE), bei
+        PUSH_TWICE zweimal, bei PUSH_FIXED stattdessen den Bonus-Schub per USE_BONUS ausführen. Danach
+        WAITING_FOR_MOVE: Figur bewegen oder mit PASS_MOVE stehen bleiben; bei aktivem BEAM oder SWAP
+        ersetzt USE_BONUS die Bewegung. Danach endet der Zug. Der Server sendet jeden Phasenwechsel im
+        vollständigen GAME_STATE_UPDATE."
     BonusType:
       type: string
       enum:
@@ -1703,15 +1732,29 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Coordinates"
+        activeBonus:
+          anyOf:
+            - $ref: "#/components/schemas/BonusType"
+            - type: "null"
+          description: In diesem Zug aktivierter Bonus; null ohne Bonus. Wird beim nächsten Spielerzug zurückgesetzt.
+        remainingPushes:
+          type: integer
+          minimum: 0
+          maximum: 2
+          description: Ausstehende Schübe im aktuellen Zug; 2 nach Aktivierung von PUSH_TWICE, sonst 1 bis zum
+            Schub und danach 0.
       description: Verbindlicher aktiver Spieler, aktuelle Phase und Zugfrist. WAITING_FOR_BONUS_USE wird wie
         WAITING_FOR_PUSH und WAITING_FOR_MOVE ausdrücklich übertragen. Erreichbare Positionen werden vom
-        Server berechnet; sie dienen der regulären Bewegung in WAITING_FOR_MOVE. Eine neue Phase allein
-        startet keinen neuen Spielerzug.
+        Server berechnet; sie dienen der regulären Bewegung in WAITING_FOR_MOVE und sind bei aktivem BEAM
+        oder SWAP leer. activeBonus und remainingPushes zeigen, welcher Schritt nach einem Reconnect
+        erwartet wird. Eine neue Phase allein startet keinen neuen Spielerzug.
       required:
         - activePlayerId
         - turnState
         - turnEndTime
         - reachablePositions
+        - activeBonus
+        - remainingPushes
     GameStats:
       type: object
       properties:
@@ -1935,7 +1978,8 @@ components:
       required:
         - bonusType
         - params
-      description: Erlaubt in WAITING_FOR_BONUS_USE. Ziel muss frei sein. Nach Erfolg WAITING_FOR_MOVE.
+      description: Ausführung nach Aktivierung, erlaubt in WAITING_FOR_MOVE statt MOVE_FIGURE. Ziel muss frei
+        sein. Danach endet der Zug.
     UseBonusSwapData:
       type: object
       properties:
@@ -1952,7 +1996,8 @@ components:
       required:
         - bonusType
         - params
-      description: Erlaubt in WAITING_FOR_BONUS_USE. Anderer Spieler als Ziel; danach WAITING_FOR_MOVE.
+      description: Ausführung nach Aktivierung, erlaubt in WAITING_FOR_MOVE statt MOVE_FIGURE. Anderer Spieler
+        als Ziel. Danach endet der Zug.
     UseBonusPushFixedData:
       type: object
       properties:
@@ -1997,35 +2042,30 @@ components:
       required:
         - bonusType
         - params
-      description: Erlaubt in WAITING_FOR_PUSH. Führt den Schub unmittelbar aus; danach WAITING_FOR_BONUS_USE.
-    UseBonusPushTwiceData:
+      description: Ausführung nach Aktivierung, erlaubt in WAITING_FOR_PUSH statt PUSH_TILE. Führt den Schub
+        unmittelbar aus; danach WAITING_FOR_MOVE.
+    UseBonusActivateData:
       type: object
       properties:
         bonusType:
-          type: string
-          const: PUSH_TWICE
+          $ref: "#/components/schemas/BonusType"
         params:
           $ref: "#/components/schemas/EmptyData"
       required:
         - bonusType
         - params
-      description: Erlaubt in WAITING_FOR_MOVE nach dem ersten Schub. Setzt auf WAITING_FOR_PUSH zurück;
-        anschließend PUSH_TILE senden.
+      description: Aktivierung eines beliebigen Bonus in WAITING_FOR_BONUS_USE. params ist leer; der Bonus wird
+        verbraucht, als activeBonus gesetzt und der Zug wechselt zu WAITING_FOR_PUSH.
     UseBonusData:
       oneOf:
+        - $ref: "#/components/schemas/UseBonusActivateData"
         - $ref: "#/components/schemas/UseBonusBeamData"
         - $ref: "#/components/schemas/UseBonusSwapData"
         - $ref: "#/components/schemas/UseBonusPushFixedData"
-        - $ref: "#/components/schemas/UseBonusPushTwiceData"
-      description: Nur aktiver Spieler; Bonus muss im Inventar verfügbar sein und wird bei erfolgreicher
-        Nutzung einmalig verbraucht. BEAM und SWAP sind in WAITING_FOR_BONUS_USE erlaubt und führen
-        danach zu WAITING_FOR_MOVE. BEAM teleportiert auf ein freies Feld; SWAP tauscht mit einem anderen
-        Spieler. PUSH_FIXED ist in WAITING_FOR_PUSH erlaubt und schiebt mit seinen params direkt eine
-        gerade innere Zeile/Spalte; danach WAITING_FOR_BONUS_USE. PUSH_TWICE ist wie bisher in
-        WAITING_FOR_MOVE nach dem ersten Schub erlaubt und setzt auf WAITING_FOR_PUSH zurück; der
-        folgende Schub erfolgt mit PUSH_TILE. BONUS_USED mit typabhängigen details und vollständiges
-        GAME_STATE_UPDATE folgen. PASS_MOVE überspringt eine ungenutzte Bonusphase. Fehler
-        BONUS_NOT_AVAILABLE, INVALID_BONUS_TARGET, NOT_YOUR_TURN, INVALID_TURN_PHASE.
+      description: Leere params aktivieren einen Bonus am Zuganfang (UseBonusActivateData); params mit Ziel oder
+        Schub führen den aktiven Bonus aus (BEAM, SWAP, PUSH_FIXED). PUSH_TWICE wird nur aktiviert; beide
+        Schübe erfolgen per PUSH_TILE. Höchstens ein Bonus pro Zug; falsche Phase oder ein anderer als der
+        activeBonus ergeben INVALID_TURN_PHASE.
     SetAiModeData:
       type: object
       properties:
@@ -2201,8 +2241,9 @@ components:
         - $ref: "#/components/schemas/BonusUsedPushTwiceData"
       description: "details ist durch bonusType eindeutig typisiert: BEAM nennt targetCoordinates, SWAP
         swappedWithPlayerId, PUSH_FIXED die ausgeführten Einfügekoordinaten samt rotation/direction,
-        PUSH_TWICE den freigeschalteten turnState WAITING_FOR_PUSH. Danach folgt immer ein vollständiger
-        GAME_STATE_UPDATE mit dem tatsächlichen Board und allen Spielerpositionen."
+        PUSH_TWICE beide ausgeführten Schübe in pushes. Gesendet wird, sobald die Wirkung abgeschlossen ist;
+        danach folgt immer ein vollständiger GAME_STATE_UPDATE mit dem tatsächlichen Board und allen
+        Spielerpositionen."
     AchievementCatalogData:
       type: object
       properties:
@@ -2842,11 +2883,15 @@ components:
         details:
           type: object
           properties:
-            turnState:
-              type: string
-              const: WAITING_FOR_PUSH
+            pushes:
+              type: array
+              items:
+                $ref: "#/components/schemas/PushTileData"
+              minItems: 2
+              maxItems: 2
+              description: Beide per PUSH_TILE ausgeführten Schübe in Ausführungsreihenfolge.
           required:
-            - turnState
+            - pushes
       required:
         - playerId
         - bonusType
