@@ -1501,6 +1501,17 @@ components:
         WAITING_FOR_MOVE: Figur bewegen oder mit PASS_MOVE stehen bleiben; bei aktivem BEAM oder SWAP
         ersetzt USE_BONUS die Bewegung. Danach endet der Zug. Der Server sendet jeden Phasenwechsel im
         vollständigen GAME_STATE_UPDATE."
+    GameOverReason:
+      type: string
+      enum:
+        - HOME_REACHED_ALL_TREASURES
+        - TIME_UP
+        - TOO_FEW_PLAYERS
+        - ADMIN_ABORT
+      description: "Grund für das Spielende. HOME_REACHED_ALL_TREASURES: alle Schätze gesammelt und Startfeld
+        erreicht. TIME_UP: gameEndTime erreicht, bei unbegrenzter Spielzeit nach 24 Stunden. TOO_FEW_PLAYERS:
+        weniger als zwei Spieler mit hasLeft false verbleiben. ADMIN_ABORT: Partie durch den Spielleiter
+        abgebrochen; dafür gibt es keinen Client-Befehl, der Server löst es selbst aus."
     BonusType:
       type: string
       enum:
@@ -2393,8 +2404,7 @@ components:
       type: object
       properties:
         reason:
-          type: string
-          description: Beispiel HOME_REACHED_ALL_TREASURES; weitere Werte nicht standardisiert.
+          $ref: "#/components/schemas/GameOverReason"
         winnerPlayerId:
           $ref: "#/components/schemas/PlayerId"
           description: playerId des ersten Eintrags in ranking, auch wenn mehrere Spieler Rang 1 haben.

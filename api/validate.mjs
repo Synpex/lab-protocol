@@ -205,6 +205,11 @@ for (const [name, value] of [
 ]) checkGame(schema(name), value, `invalid ${name} ${JSON.stringify(value)}`, false);
 checkGame(schema('NextTreasureData'), { treasureId: null, name: null, remainingTreasureCount: 0 }, 'return home after last treasure');
 checkGame(schema('TurnState'), 'WAITING_FOR_BONUS_USE', 'bonus phase');
+for (const reason of ['HOME_REACHED_ALL_TREASURES', 'TIME_UP', 'TOO_FEW_PLAYERS', 'ADMIN_ABORT']) {
+  checkGame(schema('GameOverReason'), reason, `game over reason ${reason}`);
+}
+checkGame(schema('GameOverReason'), 'DRAW', 'unknown game over reason', false);
+checkGame(schema('GameOverReason'), 'time_up', 'game over reason is case-sensitive', false);
 checkGame(schema('BonusUsedData'), { playerId: 'p-101', bonusType: 'BEAM', details: { swappedWithPlayerId: 'p-102' } }, 'beam requires coordinates', false);
 const firstPush = { rowIndex: 1, columnIndex: 0, rotation: 1, direction: 'RIGHT' };
 checkGame(schema('BonusUsedData'), { playerId: 'p-101', bonusType: 'PUSH_TWICE', details: { turnState: 'WAITING_FOR_PUSH' } }, 'double push reports pushes, not a phase', false);
