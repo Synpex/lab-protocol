@@ -397,8 +397,10 @@ operations:
     channel:
       $ref: "#/channels/game"
     summary: Spielende mit Rangliste und Kennzahlen
-    description: Alle Schätze und Rückkehr zur homePosition bilden die Siegbedingung; Ende beim ersten Sieger
-      oder Weiterspielen ist serverabhängig. Punktesystem und Gleichstand nicht festgelegt.
+    description: Grund laut GameOverReason. Alle Schätze und Rückkehr zur homePosition bilden die
+      Siegbedingung; Ende beim ersten Sieger oder Weiterspielen ist serverabhängig. Das Punktesystem wählt der
+      Server, die Anteile stehen in scoreBreakdown. Der Server vergibt rank, gleiche Ränge sind möglich (z. B.
+      1, 2, 2, 4); winnerPlayerId ist der erste Eintrag in ranking.
     messages:
       - $ref: "#/channels/game/messages/GAME_OVER"
   sendRematchStatus:
@@ -1392,8 +1394,10 @@ components:
       name: GAME_OVER
       title: Spielende mit Rangliste und Kennzahlen
       summary: Spielende mit Rangliste und Kennzahlen
-      description: Alle Schätze und Rückkehr zur homePosition bilden die Siegbedingung; Ende beim ersten Sieger
-        oder Weiterspielen ist serverabhängig. Punktesystem und Gleichstand nicht festgelegt.
+      description: Grund laut GameOverReason. Alle Schätze und Rückkehr zur homePosition bilden die
+        Siegbedingung; Ende beim ersten Sieger oder Weiterspielen ist serverabhängig. Das Punktesystem wählt der
+        Server, die Anteile stehen in scoreBreakdown. Der Server vergibt rank, gleiche Ränge sind möglich (z. B.
+        1, 2, 2, 4); winnerPlayerId ist der erste Eintrag in ranking.
       contentType: application/json
       payload:
         $ref: "#/components/schemas/GameOverEnvelope"
@@ -2445,8 +2449,9 @@ components:
           items:
             $ref: "#/components/schemas/RankingEntry"
           description: Vom Server sortiert. Enthält alle Spieler, die beim Spielstart dabei waren, auch getrennte und ausgeschiedene; diese sind über isConnected und hasLeft markiert.
-      description: Ende nach allen Schätzen und Rückkehr zur Ecke. Ob weitere Spieler weiterspielen,
-        entscheidet der Server. Unentschieden/kein Sieger nicht abschließend spezifiziert.
+      description: Ende nach allen Schätzen und Rückkehr zur Ecke, nach Ablauf der Spielzeit, bei zu wenigen
+        Spielern oder durch Abbruch (reason). Ob weitere Spieler nach der ersten Heimkehr weiterspielen,
+        entscheidet der Server. Gleiche Ränge sind möglich; winnerPlayerId ist dann der erste Eintrag.
       required:
         - reason
         - winnerPlayerId

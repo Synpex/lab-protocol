@@ -76,8 +76,8 @@ Vor der Integration mit der Partnergruppe klären:
 
 - Timeout: Zusammenspiel von Zugzeit und Antwortfrist, z. B. was als Antwort zählt.
 - Inventar: Auswahl, Reihenfolge, Kapazität und Kombination von Boni.
-- Spielende: Gleichstand, Weiterspielen nach erster Heimkehr und Ende ohne Sieger.
+- Spielende: Weiterspielen nach erster Heimkehr und Ende ohne Sieger.
 - Wertung: gemeinsame Punkte- und Achievement-Regeln.
-- Wertelisten: Schatzmotive sowie Abmelde- und Spielendegründe.
+- Wertelisten: Schatzmotive.
 
 Die Verträge basieren auf den bereitgestellten Schnittstellen-PDFs und den Teamabstimmungen vom Oktober 2026. Für die Implementierung gelten die [OpenAPI](openapi.yaml) und [AsyncAPI](asyncapi.yaml).
