@@ -77,6 +77,8 @@ channels:
         $ref: "#/components/messages/BONUS_COLLECTED"
       BONUS_USED:
         $ref: "#/components/messages/BONUS_USED"
+      ACHIEVEMENT_CATALOG:
+        $ref: "#/components/messages/ACHIEVEMENT_CATALOG"
       TREASURE_FOUND:
         $ref: "#/components/messages/TREASURE_FOUND"
       PLAYER_UPDATED:
@@ -300,6 +302,16 @@ operations:
       vollständiges GAME_STATE_UPDATE als verbindlicher Zustand."
     messages:
       - $ref: "#/channels/game/messages/BONUS_USED"
+  sendAchievementCatalog:
+    action: send
+    channel:
+      $ref: "#/channels/game"
+    summary: Mögliche Achievements dieser Partie
+    description: Unmittelbar nach GAME_STARTED an alle Spieler und nach Reconnect erneut an den
+      wiederverbundenen Client. Enthält alle Achievements, die in dieser Partie vergeben werden können;
+      achievement muss exakt mit GameStats.achievements übereinstimmen.
+    messages:
+      - $ref: "#/channels/game/messages/ACHIEVEMENT_CATALOG"
   sendTreasureFound:
     action: send
     channel:
@@ -1103,6 +1115,28 @@ components:
       x-delivery: broadcast
       x-source-pages:
         - 34
+    ACHIEVEMENT_CATALOG:
+      name: ACHIEVEMENT_CATALOG
+      title: Mögliche Achievements dieser Partie
+      summary: Mögliche Achievements dieser Partie
+      description: Unmittelbar nach GAME_STARTED an alle Spieler und nach Reconnect erneut an den
+        wiederverbundenen Client. Enthält alle Achievements, die in dieser Partie vergeben werden können;
+        achievement muss exakt mit GameStats.achievements übereinstimmen.
+      contentType: application/json
+      payload:
+        $ref: "#/components/schemas/AchievementCatalogEnvelope"
+      examples:
+        - name: achievement_catalog
+          summary: Mögliche Achievements dieser Partie
+          payload:
+            type: ACHIEVEMENT_CATALOG
+            data:
+              achievements:
+                - achievement: RUNNER
+                  description: Most steps taken during the game
+                - achievement: PUSHER
+                  description: Most pushes during the game, including bonus pushes
+      x-delivery: broadcast; unicast on reconnect
     TREASURE_FOUND:
       name: TREASURE_FOUND
       title: Aktuellen Schatz gefunden
@@ -2040,6 +2074,26 @@ components:
         swappedWithPlayerId, PUSH_FIXED die ausgeführten Einfügekoordinaten samt rotation/direction,
         PUSH_TWICE den freigeschalteten turnState WAITING_FOR_PUSH. Danach folgt immer ein vollständiger
         GAME_STATE_UPDATE mit dem tatsächlichen Board und allen Spielerpositionen."
+    AchievementCatalogData:
+      type: object
+      properties:
+        achievements:
+          type: array
+          items:
+            type: object
+            properties:
+              achievement:
+                type: string
+                minLength: 1
+                description: Kennung wie in GameStats.achievements, z. B. RUNNER; Schreibweise muss exakt übereinstimmen.
+              description:
+                type: string
+                description: Für Spieler verständliche Bedingung des Achievements.
+            required:
+              - achievement
+              - description
+      required:
+        - achievements
     TreasureFoundData:
       type: object
       properties:
@@ -2376,6 +2430,18 @@ components:
           const: BONUS_USED
         data:
           $ref: "#/components/schemas/BonusUsedData"
+      description: Vollständige WebSocket-Nachricht einschließlich type/data-Envelope.
+      required:
+        - type
+        - data
+    AchievementCatalogEnvelope:
+      type: object
+      properties:
+        type:
+          type: string
+          const: ACHIEVEMENT_CATALOG
+        data:
+          $ref: "#/components/schemas/AchievementCatalogData"
       description: Vollständige WebSocket-Nachricht einschließlich type/data-Envelope.
       required:
         - type

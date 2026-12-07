@@ -149,7 +149,7 @@ for (const operation of Object.values(asyncapi.operations)) {
 }
 assert.equal(seen.size, Object.keys(asyncapi.channels.game.messages).length);
 assert.equal(received, 9);
-assert.equal(sent, 17);
+assert.equal(sent, 18);
 assert.equal(asyncapi.info.version, '2.0.0');
 assert.ok(!seen.has('ROTATE_SPARE_TILE'));
 assert.ok(!Object.hasOwn(asyncapi.components.schemas, 'RotateSpareTileEnvelope'));

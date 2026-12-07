@@ -22,6 +22,22 @@ Der Betreiber hinterlegt pro Team einen Key in `DIRECTORY_API_KEYS` (`team:key`,
 
 Felder, Bonusphasen und Beispiele stehen in der [WebSocket-Referenz](https://synpex.github.io/lab-protocol/websocket/). Die Vertragsversion ist unabhängig von `SERVER_INFO.serverVersion`; eine Versionsaushandlung ist nicht definiert.
 
+## Achievement-Kennungen
+
+Gesammelt aus [Diskussion #6](https://github.com/Synpex/lab-protocol/discussions/6). Jeder Server wählt seine Achievements selbst und sendet die konkreten Beschreibungen beim Spielstart per `ACHIEVEMENT_CATALOG`. Clients sollten für alle hier gelisteten Kennungen ein Icon vorbereiten.
+
+| Kennung | Gruppe | Bedingung |
+|---|---|---|
+| `RUNNER` | 1, 6 | Most steps taken during the game |
+| `PUSHER` | 1 | Most opponent figures pushed off the board |
+| `PUSHER` | 6 | Most pushes during the game, including bonus pushes |
+| `TREASURE_HUNTER` | 1 | Most treasures reached |
+| `BLOCKER` | 6 | Most opponent paths blocked during the game |
+| `COLLECTOR` | 6 | Most bonuses collected during the game |
+| `QUICK_STARTER` | 6 | First player to collect a treasure during the game |
+| `MARATHONER` | 6 | Fifth consecutive game completed on the same server instance |
+| `HAT_TRICK` | 6 | Third consecutive win on the same server instance |
+
 ## Noch abzustimmen
 
 Vor der Integration mit der Partnergruppe klären:
