@@ -2,13 +2,13 @@ asyncapi: 3.0.0
 id: urn:synpex:lab-protocol:game
 info:
   title: Das verrückte Labyrinth - Spielserver WebSocket
-  version: 2.0.0
+  version: 3.0.0
   description: "Vertrag aus den bereitgestellten PDFs mit den vom Auftraggeber bestätigten Änderungen vom
     16.–25.10.2026. Sicht des Spielservers: receive = Client sendet Befehl, send = Server sendet Event.
     Eine persistente WebSocket-Verbindung unter ws://host:port/game; JSON-Textnachrichten mit
-    type/data-Envelope. Breaking Changes gegenüber 1.0.0: Drehung in PUSH_TILE integriert,
-    Koordinaten/Rotation beim Schieben, Schatz-IDs 0–23, weitere Zugphase, typisierte Bonusdetails und
-    null-Schatz nach letzter Karte. Noch offene Punkte stehen in README.md. Erweiterungsfelder sind
+    type/data-Envelope. Breaking Changes gegenüber 2.0.0: Zugablauf Bonus → Schieben → Ziehen,
+    USE_BONUS aktiviert oder führt einen Bonus aus, START_GAME ohne Einstellungen und PUSH_TWICE-Details
+    mit beiden Schüben. Änderungen je Version und offene Punkte stehen in INTEGRATION.md. Erweiterungsfelder sind
     erlaubt, außer bei ausdrücklich leerem data/params."
   contact:
     name: Schnittstellenteam

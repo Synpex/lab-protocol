@@ -12,15 +12,23 @@ Der Betreiber hinterlegt pro Team einen Key in `DIRECTORY_API_KEYS` (`team:key`,
 
 [Verzeichnisserver starten](../README.md#lokal-starten)
 
-## Umstieg auf 2.0.0
+## Umstieg auf 3.0.0
 
-- `ROTATE_SPARE_TILE` und `INVALID_ACTION` entfallen.
+Betrifft nur den WebSocket-Vertrag; der REST-Vertrag bleibt bei 2.0.0.
+
 - `START_GAME` sendet keine Einstellungen mehr (`data: {}`); der Admin ändert sie vorher per `UPDATE_LOBBY_SETTINGS`, der Server bestätigt mit `LOBBY_SETTINGS`.
-- `PUSH_TILE`, `PUSH_FIXED` und `board.lastPush` nutzen `rowIndex`, `columnIndex`, `direction` und `rotation` statt `rowOrColIndex`.
 - Zugablauf: Bonus aktivieren → schieben → ziehen. Jeder Zug beginnt in `WAITING_FOR_BONUS_USE`; dort aktiviert `USE_BONUS` mit leeren `params` höchstens einen Bonus, `PASS_MOVE` geht ohne Bonus weiter zu `WAITING_FOR_PUSH`.
 - Aktive Boni: `PUSH_TWICE` erlaubt zwei `PUSH_TILE`; `PUSH_FIXED` ersetzt das Schieben per `USE_BONUS`; `BEAM` und `SWAP` ersetzen nach dem normalen Schieben das Ziehen per `USE_BONUS` und beenden den Zug.
 - `CurrentTurnInfo` enthält neu `activeBonus` (null ohne Bonus) und `remainingPushes` (0–2).
 - `BONUS_USED` kommt erst, wenn die Wirkung abgeschlossen ist; `details` enthält je Bonustyp unterschiedliche Felder, bei `PUSH_TWICE` beide Schübe in `pushes`.
+- Neu: `UPDATE_LOBBY_SETTINGS`, `LOBBY_SETTINGS` und `ACHIEVEMENT_CATALOG`; `GAME_OVER.ranking` enthält Punkteaufschlüsselung und Verbindungsstatus.
+
+## Umstieg auf 2.0.0
+
+- `ROTATE_SPARE_TILE` und `INVALID_ACTION` entfallen.
+- `PUSH_TILE`, `PUSH_FIXED` und `board.lastPush` nutzen `rowIndex`, `columnIndex`, `direction` und `rotation` statt `rowOrColIndex`.
+- Neue Phase: `WAITING_FOR_BONUS_USE`.
+- `BONUS_USED.details` enthält je Bonustyp unterschiedliche Felder.
 - Schatz-IDs liegen zwischen 0 und 23. Bei `remainingTreasureCount: 0` sind `treasureId` und `name` null; das Ziel ist die eigene `homePosition`.
 
 Felder, Bonusphasen und Beispiele stehen in der [WebSocket-Referenz](https://synpex.github.io/lab-protocol/websocket/). Die Vertragsversion ist unabhängig von `SERVER_INFO.serverVersion`; eine Versionsaushandlung ist nicht definiert.
