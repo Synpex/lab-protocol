@@ -47,6 +47,7 @@ Gesammelt aus [Diskussion #6](https://github.com/Synpex/lab-protocol/discussions
 | `KICKER` | 1 | Most opponent figures pushed off the board |
 | `PUSHER` | 6 | Most pushes during the game, including bonus pushes |
 | `TREASURE_HUNTER` | 1 | Most treasures reached |
+| `BLOCKED_PATHS` | 1 | Number of pushes that cut off an opponent's otherwise reachable path to their current treasure  |
 | `BLOCKER` | 6 | Most opponent paths blocked during the game |
 | `COLLECTOR` | 6 | Most bonuses collected during the game |
 | `QUICK_STARTER` | 6 | First player to collect a treasure during the game |
