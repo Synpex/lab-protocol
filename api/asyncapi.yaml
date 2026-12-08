@@ -1713,8 +1713,8 @@ components:
           $ref: "#/components/schemas/Tile"
         lastPush:
           $ref: "#/components/schemas/Push"
-      description: lastPush optional, beim initialen Zustand weglassen. Matrix-Dimensionen sind dynamisch und
-        serverseitig zu prüfen.
+      description: lastPush optional, beim initialen Zustand weglassen; nach PUSH_TWICE der zweite Schub.
+        Matrix-Dimensionen sind dynamisch und serverseitig zu prüfen.
       required:
         - rows
         - cols
