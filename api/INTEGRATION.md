@@ -31,7 +31,7 @@ Betrifft nur den WebSocket-Vertrag; der REST-Vertrag bleibt bei 2.0.0.
 
 - `ROTATE_SPARE_TILE` und `INVALID_ACTION` entfallen.
 - `PUSH_TILE`, `PUSH_FIXED` und `board.lastPush` nutzen `rowIndex`, `columnIndex`, `direction` und `rotation` statt `rowOrColIndex`.
-- Neue Phase: `WAITING_FOR_BONUS_USE`.
+- Neue Phase: `WAITING_FOR_BONUS_USE`. `PASS_MOVE` überspringt hier die Bonusphase; in `WAITING_FOR_MOVE` beendet es den Zug.
 - `BONUS_USED.details` enthält je Bonustyp unterschiedliche Felder.
 - Schatz-IDs liegen zwischen 0 und 23. Bei `remainingTreasureCount: 0` sind `treasureId` und `name` null; das Ziel ist die eigene `homePosition`.
 
