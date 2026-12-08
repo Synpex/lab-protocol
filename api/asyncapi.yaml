@@ -1339,7 +1339,7 @@ components:
             data:
               playerId: p-101
               achievement: RUNNER
-              description: Meiste überquerte Felder in der Partie
+              description: Most steps taken during the game
               points: 15
       x-delivery: broadcast
       x-source-pages:
