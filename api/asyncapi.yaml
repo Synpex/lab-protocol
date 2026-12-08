@@ -1519,7 +1519,8 @@ components:
         PUSH_TWICE zweimal, bei PUSH_FIXED stattdessen den Bonus-Schub per USE_BONUS ausführen. Danach
         WAITING_FOR_MOVE: Figur bewegen oder mit PASS_MOVE stehen bleiben; bei aktivem BEAM oder SWAP
         ersetzt USE_BONUS die Bewegung. Danach endet der Zug. Der Server sendet jeden Phasenwechsel im
-        vollständigen GAME_STATE_UPDATE."
+        vollständigen GAME_STATE_UPDATE. Läuft turnEndTime ab, endet der Zug sofort; ein aktivierter Bonus
+        verfällt ohne Wirkung, bereits ausgeführte Schübe bleiben bestehen."
     GameOverReason:
       type: string
       enum:
