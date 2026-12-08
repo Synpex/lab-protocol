@@ -1811,6 +1811,7 @@ components:
       properties:
         activePlayerId:
           $ref: "#/components/schemas/PlayerId"
+          description: Spieler, der am Zug ist; nur er darf Zugbefehle senden. Nie ein Spieler mit hasLeft true.
         turnState:
           $ref: "#/components/schemas/TurnState"
         turnEndTime:
