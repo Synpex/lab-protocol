@@ -106,10 +106,11 @@ operations:
       $ref: "#/channels/game"
     summary: Lobby beitreten oder Session wiederaufnehmen
     description: Innerhalb von 10 Sekunden nach WebSocket-Verbindung senden. Im laufenden Spiel nur mit
-      gültigem identifierToken. Antworten CONNECT_ACK und LOBBY_STATE; beim Reconnect danach Full-State
-      und NEXT_TREASURE. Fehler LOBBY_FULL, USERNAME_TAKEN, GAME_ALREADY_STARTED.
+      gültigem identifierToken. Antworten in der Lobby CONNECT_ACK, LOBBY_STATE und LOBBY_SETTINGS; beim
+      Reconnect in die Partie CONNECT_ACK, LOBBY_SETTINGS, Full-State, NEXT_TREASURE und
+      ACHIEVEMENT_CATALOG. Fehler LOBBY_FULL, USERNAME_TAKEN, GAME_ALREADY_STARTED.
       Reconnect nur innerhalb von 33 Sekunden; Spielstart und -ende setzen den Timer nicht zurück.
-      Endet die Partie im Fenster, erhält der Spieler nach Reconnect GAME_OVER.
+      Endet die Partie im Fenster, erhält der Spieler nach Reconnect zusätzlich GAME_OVER.
     x-error-codes: [ LOBBY_FULL, USERNAME_TAKEN, GAME_ALREADY_STARTED ]
     messages:
       - $ref: "#/channels/game/messages/CONNECT"
@@ -426,10 +427,11 @@ components:
       title: Lobby beitreten oder Session wiederaufnehmen
       summary: Lobby beitreten oder Session wiederaufnehmen
       description: Innerhalb von 10 Sekunden nach WebSocket-Verbindung senden. Im laufenden Spiel nur mit
-        gültigem identifierToken. Antworten CONNECT_ACK und LOBBY_STATE; beim Reconnect danach Full-State
-        und NEXT_TREASURE. Fehler LOBBY_FULL, USERNAME_TAKEN, GAME_ALREADY_STARTED.
+        gültigem identifierToken. Antworten in der Lobby CONNECT_ACK, LOBBY_STATE und LOBBY_SETTINGS; beim
+        Reconnect in die Partie CONNECT_ACK, LOBBY_SETTINGS, Full-State, NEXT_TREASURE und
+        ACHIEVEMENT_CATALOG. Fehler LOBBY_FULL, USERNAME_TAKEN, GAME_ALREADY_STARTED.
         Reconnect nur innerhalb von 33 Sekunden; Spielstart und -ende setzen den Timer nicht zurück.
-        Endet die Partie im Fenster, erhält der Spieler nach Reconnect GAME_OVER.
+        Endet die Partie im Fenster, erhält der Spieler nach Reconnect zusätzlich GAME_OVER.
       contentType: application/json
       payload:
         $ref: "#/components/schemas/ConnectEnvelope"
