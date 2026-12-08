@@ -47,7 +47,6 @@ Gesammelt aus [Diskussion #6](https://github.com/Synpex/lab-protocol/discussions
 | `KICKER` | 1 | Most opponent figures pushed off the board |
 | `PUSHER` | 6 | Most pushes during the game, including bonus pushes |
 | `TREASURE_HUNTER` | 1 | Most treasures reached |
-| `BLOCKED_PATHS` | 1 | Number of pushes that cut off an opponent's otherwise reachable path to their current treasure  |
 | `BLOCKER` | 6 | Most opponent paths blocked during the game |
 | `COLLECTOR` | 6 | Most bonuses collected during the game |
 | `QUICK_STARTER` | 6 | First player to collect a treasure during the game |
@@ -66,6 +65,7 @@ Gesammelt aus [Diskussion #7](https://github.com/Synpex/lab-protocol/discussions
 | `totalScore` | 6 | Gesamtpunktzahl aus Schätzen, Boni, Blockaden, Achievements und der Heimkehr mit allen Schätzen |
 | `stepsTaken` | 1, 6 | Anzahl der zurückgelegten Schritte während der Partie |
 | `tilesPushed` | 6 | Anzahl der Schiebevorgänge, einschließlich Bonus-Schiebungen |
+| `blockedPaths` | 1 | Anzahl der Schübe, die einem Gegner den sonst erreichbaren Weg zu seinem aktuellen Schatz versperrt haben |
 | `treasuresCollected` | 6 | Anzahl der eingesammelten Schätze während der Partie |
 | `bonusesCollected` | 6 | Anzahl der eingesammelten Boni während der Partie |
 | `pushedOpponents` | 1 | Vom Spielfeld geschobene Gegner |
