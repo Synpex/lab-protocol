@@ -44,7 +44,7 @@ Gesammelt aus [Diskussion #6](https://github.com/Synpex/lab-protocol/discussions
 | Kennung | Gruppe | Bedingung |
 |---|---|---|
 | `RUNNER` | 1, 6 | Most steps taken during the game |
-| `PUSHER` | 1 | Most opponent figures pushed off the board |
+| `KICKER` | 1 | Most opponent figures pushed off the board |
 | `PUSHER` | 6 | Most pushes during the game, including bonus pushes |
 | `TREASURE_HUNTER` | 1 | Most treasures reached |
 | `BLOCKER` | 6 | Most opponent paths blocked during the game |
