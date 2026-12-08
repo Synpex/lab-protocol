@@ -132,9 +132,9 @@ operations:
     description: Nur verbundener Admin, nur in der Lobby. Enthält die vollständigen gewünschten Einstellungen.
       Der Server prüft sie gegen limits und sendet bei Erfolg LOBBY_SETTINGS an alle Lobby-Spieler; bei
       Fehler bleiben die bisherigen Einstellungen gültig. Ungültig sind auch treasureCardCount × maxPlayers
-      über 24 und maxPlayers unter der aktuellen Zahl der Lobby-Spieler. Alle Prüfungen, die vom Spielstart
-      abhängen, erfolgen hier, damit START_GAME nicht an den Einstellungen scheitert. Fehler NOT_ADMIN,
-      INVALID_CONFIG, GAME_ALREADY_STARTED.
+      über 24 und maxPlayers unter der aktuellen Zahl der Lobby-Spieler; Spieler, die auf Reconnect warten,
+      zählen mit. Alle Prüfungen, die vom Spielstart abhängen, erfolgen hier, damit START_GAME nicht an den
+      Einstellungen scheitert. Fehler NOT_ADMIN, INVALID_CONFIG, GAME_ALREADY_STARTED.
     x-error-codes: [ NOT_ADMIN, INVALID_CONFIG, GAME_ALREADY_STARTED ]
     messages:
       - $ref: "#/channels/game/messages/UPDATE_LOBBY_SETTINGS"
@@ -477,9 +477,9 @@ components:
       description: Nur verbundener Admin, nur in der Lobby. Enthält die vollständigen gewünschten Einstellungen.
         Der Server prüft sie gegen limits und sendet bei Erfolg LOBBY_SETTINGS an alle Lobby-Spieler; bei
         Fehler bleiben die bisherigen Einstellungen gültig. Ungültig sind auch treasureCardCount × maxPlayers
-        über 24 und maxPlayers unter der aktuellen Zahl der Lobby-Spieler. Alle Prüfungen, die vom Spielstart
-        abhängen, erfolgen hier, damit START_GAME nicht an den Einstellungen scheitert. Fehler NOT_ADMIN,
-        INVALID_CONFIG, GAME_ALREADY_STARTED.
+        über 24 und maxPlayers unter der aktuellen Zahl der Lobby-Spieler; Spieler, die auf Reconnect warten,
+        zählen mit. Alle Prüfungen, die vom Spielstart abhängen, erfolgen hier, damit START_GAME nicht an den
+        Einstellungen scheitert. Fehler NOT_ADMIN, INVALID_CONFIG, GAME_ALREADY_STARTED.
       contentType: application/json
       payload:
         $ref: "#/components/schemas/UpdateLobbySettingsEnvelope"
