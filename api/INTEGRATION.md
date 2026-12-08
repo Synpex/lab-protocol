@@ -74,7 +74,6 @@ Gesammelt aus [Diskussion #7](https://github.com/Synpex/lab-protocol/discussions
 
 Vor der Integration mit der Partnergruppe klären:
 
-- Timeout: Zusammenspiel von Zugzeit und Antwortfrist, z. B. was als Antwort zählt.
 - Inventar: Auswahl, Reihenfolge, Kapazität und Kombination von Boni.
 - Spielende: Weiterspielen nach erster Heimkehr und Ende ohne Sieger.
 - Wertung: gemeinsame Punkte- und Achievement-Regeln.

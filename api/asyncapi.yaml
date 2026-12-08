@@ -373,11 +373,10 @@ operations:
     channel:
       $ref: "#/channels/game"
     summary: Timeout-Countdown ankündigen
-    description: "An alle nach 30 Sekunden ohne Antwort oder 30 Sekunden nach einem Verbindungsabbruch;
-      countdownSeconds ist 3. Ohne Antwort oder Reconnect folgt nach dem Countdown PLAYER_DISCONNECTED mit
-      reason TIMEOUT, beim Verbindungsabbruch also mit Ablauf des 33-Sekunden-Reconnect-Fensters. Ein
-      Reconnect während des Countdowns ist noch möglich. Kopplung an das Zeitlimit pro Zug siehe offene
-      Punkte in INTEGRATION.md."
+    description: "An alle 30 Sekunden nach einem Verbindungsabbruch; countdownSeconds ist 3. Ohne Reconnect
+      folgt nach dem Countdown PLAYER_DISCONNECTED mit reason TIMEOUT, also mit Ablauf des
+      33-Sekunden-Reconnect-Fensters. Ein
+      Reconnect während des Countdowns ist noch möglich."
     messages:
       - $ref: "#/channels/game/messages/TIMEOUT_WARNING"
   sendPlayerDisconnected:
@@ -1347,11 +1346,10 @@ components:
       name: TIMEOUT_WARNING
       title: Timeout-Countdown ankündigen
       summary: Timeout-Countdown ankündigen
-      description: "An alle nach 30 Sekunden ohne Antwort oder 30 Sekunden nach einem Verbindungsabbruch;
-        countdownSeconds ist 3. Ohne Antwort oder Reconnect folgt nach dem Countdown PLAYER_DISCONNECTED mit
-        reason TIMEOUT, beim Verbindungsabbruch also mit Ablauf des 33-Sekunden-Reconnect-Fensters. Ein
-        Reconnect während des Countdowns ist noch möglich. Kopplung an das Zeitlimit pro Zug siehe offene
-        Punkte in INTEGRATION.md."
+      description: "An alle 30 Sekunden nach einem Verbindungsabbruch; countdownSeconds ist 3. Ohne Reconnect
+        folgt nach dem Countdown PLAYER_DISCONNECTED mit reason TIMEOUT, also mit Ablauf des
+        33-Sekunden-Reconnect-Fensters. Ein
+        Reconnect während des Countdowns ist noch möglich."
       contentType: application/json
       payload:
         $ref: "#/components/schemas/TimeoutWarningEnvelope"
@@ -2421,7 +2419,7 @@ components:
           $ref: "#/components/schemas/PlayerId"
         countdownSeconds:
           type: integer
-          description: "Beispiel: 3. Reconnect-Fenster und Zugzeitlimit sind getrennt; genaue Kopplung offen."
+          description: "Beispiel: 3."
           minimum: 0
       required:
         - playerId
