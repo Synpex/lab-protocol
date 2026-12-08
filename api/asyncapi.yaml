@@ -2079,7 +2079,8 @@ components:
         - bonusType
         - params
       description: Ausführung nach Aktivierung, erlaubt in WAITING_FOR_MOVE statt MOVE_FIGURE. Ziel muss frei
-        sein. Danach endet der Zug.
+        sein. Liegt dort der aktuelle Schatz oder ein Bonus, wird er wie beim Ziehen eingesammelt. Danach
+        endet der Zug.
     UseBonusSwapData:
       type: object
       properties:
@@ -2097,7 +2098,8 @@ components:
         - bonusType
         - params
       description: Ausführung nach Aktivierung, erlaubt in WAITING_FOR_MOVE statt MOVE_FIGURE. Anderer Spieler
-        als Ziel. Danach endet der Zug.
+        als Ziel. Liegt auf dem neuen Feld des aktiven Spielers sein aktueller Schatz oder ein Bonus, wird er
+        wie beim Ziehen eingesammelt; der getauschte Spieler sammelt nichts ein. Danach endet der Zug.
     UseBonusPushFixedData:
       type: object
       properties:
