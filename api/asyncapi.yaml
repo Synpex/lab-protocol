@@ -143,9 +143,10 @@ operations:
     channel:
       $ref: "#/channels/game"
     summary: Partie mit den Lobby-Einstellungen starten
-    description: Nur verbundener Admin, mindestens 2 Spieler. data ist leer; gestartet wird mit den zuletzt per
-      LOBBY_SETTINGS bestätigten Einstellungen, die bereits vollständig geprüft sind. Wartet der Admin auf Reconnect, kann niemand starten; getrennte
-      Nicht-Admins verhindern den Start nicht und werden mit reserviertem Platz aufgenommen. GAME_STARTED,
+    description: Nur verbundener Admin, mindestens 2 verbundene Spieler. data ist leer; gestartet wird mit den
+      zuletzt per LOBBY_SETTINGS bestätigten Einstellungen, die bereits vollständig geprüft sind. Wartet der Admin
+      auf Reconnect, kann niemand starten. Getrennte Nicht-Admins zählen nicht zu den 2 Spielern, verhindern den
+      Start aber nicht und werden mit reserviertem Platz aufgenommen. GAME_STARTED,
       Full-State und private NEXT_TREASURE folgen. Fehler NOT_ADMIN, NOT_ENOUGH_PLAYERS.
     x-error-codes: [ NOT_ADMIN, NOT_ENOUGH_PLAYERS ]
     messages:
@@ -269,7 +270,7 @@ operations:
     summary: Lobby-Teilnehmer und Startbereitschaft
     description: Nach Join/Änderung an alle Lobby-Spieler. Getrennte Spieler bleiben 33 Sekunden mit
       isConnected false und reserviertem Platz in players und werden danach entfernt. canStart ist false,
-      solange der Admin getrennt ist.
+      solange der Admin getrennt ist oder weniger als 2 Spieler verbunden sind.
     messages:
       - $ref: "#/channels/game/messages/LOBBY_STATE"
   sendGameStarted:
@@ -503,9 +504,10 @@ components:
       name: START_GAME
       title: Partie mit den Lobby-Einstellungen starten
       summary: Partie mit den Lobby-Einstellungen starten
-      description: Nur verbundener Admin, mindestens 2 Spieler. data ist leer; gestartet wird mit den zuletzt per
-        LOBBY_SETTINGS bestätigten Einstellungen, die bereits vollständig geprüft sind. Wartet der Admin auf Reconnect, kann niemand starten; getrennte
-        Nicht-Admins verhindern den Start nicht und werden mit reserviertem Platz aufgenommen. GAME_STARTED,
+      description: Nur verbundener Admin, mindestens 2 verbundene Spieler. data ist leer; gestartet wird mit den
+        zuletzt per LOBBY_SETTINGS bestätigten Einstellungen, die bereits vollständig geprüft sind. Wartet der Admin
+        auf Reconnect, kann niemand starten. Getrennte Nicht-Admins zählen nicht zu den 2 Spielern, verhindern den
+        Start aber nicht und werden mit reserviertem Platz aufgenommen. GAME_STARTED,
         Full-State und private NEXT_TREASURE folgen. Fehler NOT_ADMIN, NOT_ENOUGH_PLAYERS.
       contentType: application/json
       payload:
@@ -756,7 +758,7 @@ components:
       summary: Lobby-Teilnehmer und Startbereitschaft
       description: Nach Join/Änderung an alle Lobby-Spieler. Getrennte Spieler bleiben 33 Sekunden mit
         isConnected false und reserviertem Platz in players und werden danach entfernt. canStart ist false,
-        solange der Admin getrennt ist.
+        solange der Admin getrennt ist oder weniger als 2 Spieler verbunden sind.
       contentType: application/json
       payload:
         $ref: "#/components/schemas/LobbyStateEnvelope"
@@ -1965,7 +1967,7 @@ components:
         - const: NOT_ADMIN
           description: Ein Spieler ohne Admin-Rechte versucht START_GAME oder UPDATE_LOBBY_SETTINGS aufzurufen.
         - const: NOT_ENOUGH_PLAYERS
-          description: START_GAME wurde mit weniger als zwei Spielern aufgerufen.
+          description: START_GAME wurde mit weniger als zwei verbundenen Spielern aufgerufen.
         - const: INVALID_CONFIG
           description: Ungültige Einstellungen in UPDATE_LOBBY_SETTINGS, z. B. Werte außerhalb von limits, rows
             bzw. cols, die gerade, kleiner als drei oder größer als 15 sind, treasureCardCount × maxPlayers über 24
