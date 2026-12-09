@@ -27,4 +27,4 @@ python3 -m http.server 8811 --directory _site
 
 Danach [localhost:8811](http://localhost:8811) öffnen. Änderungen auf `main` werden nach erfolgreicher Prüfung automatisch auf GitHub Pages veröffentlicht.
 
-[Umstieg auf 2.0.0 und offene Fragen](INTEGRATION.md) stehen in den Integrationshinweisen. Bei Vertragsänderungen Schema, Beispiele und Beschreibung gemeinsam anpassen und die Validierung ausführen.
+[Versionswechsel und offene Fragen](INTEGRATION.md) stehen in den Integrationshinweisen. Bei Vertragsänderungen Schema, Beispiele und Beschreibung gemeinsam anpassen und die Validierung ausführen.
