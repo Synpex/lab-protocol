@@ -28,7 +28,7 @@ Name: Labyrinth. Language: German. A fundamental visual redesign is authorized; 
 
 ## Evidence on Hand
 
-api/openapi.yaml, api/asyncapi.yaml, api/README.md, and the existing static site. The contracts are version 2.0.0; AsyncAPI format is 3.0.0, OpenAPI format is 3.1.0.
+api/openapi.yaml, api/asyncapi.yaml, api/README.md, and the existing static site. The REST contract is version 2.0.0 and the WebSocket contract is version 3.0.0; AsyncAPI format is 3.0.0, OpenAPI format is 3.1.0.
 
 ## Product Principles
 
