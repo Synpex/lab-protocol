@@ -1527,11 +1527,9 @@ components:
         - HOME_REACHED_ALL_TREASURES
         - TIME_UP
         - TOO_FEW_PLAYERS
-        - ADMIN_ABORT
       description: "Grund für das Spielende. HOME_REACHED_ALL_TREASURES: alle Schätze gesammelt und Startfeld
         erreicht. TIME_UP: gameEndTime erreicht, bei unbegrenzter Spielzeit nach 24 Stunden. TOO_FEW_PLAYERS:
-        weniger als zwei Spieler mit hasLeft false verbleiben. ADMIN_ABORT: Partie durch den Spielleiter
-        abgebrochen; dafür gibt es keinen Client-Befehl, der Server löst es selbst aus."
+        weniger als zwei Spieler mit hasLeft false verbleiben."
     PlayerDisconnectedReason:
       type: string
       enum:

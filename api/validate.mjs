@@ -212,10 +212,11 @@ for (const [name, value] of [
 ]) checkGame(schema(name), value, `invalid ${name} ${JSON.stringify(value)}`, false);
 checkGame(schema('NextTreasureData'), { treasureId: null, name: null, remainingTreasureCount: 0 }, 'return home after last treasure');
 checkGame(schema('TurnState'), 'WAITING_FOR_BONUS_USE', 'bonus phase');
-for (const reason of ['HOME_REACHED_ALL_TREASURES', 'TIME_UP', 'TOO_FEW_PLAYERS', 'ADMIN_ABORT']) {
+for (const reason of ['HOME_REACHED_ALL_TREASURES', 'TIME_UP', 'TOO_FEW_PLAYERS']) {
   checkGame(schema('GameOverReason'), reason, `game over reason ${reason}`);
 }
 checkGame(schema('GameOverReason'), 'DRAW', 'unknown game over reason', false);
+checkGame(schema('GameOverReason'), 'ADMIN_ABORT', 'admin abort is no game over reason', false);
 checkGame(schema('GameOverReason'), 'time_up', 'game over reason is case-sensitive', false);
 for (const reason of ['TIMEOUT', 'LEFT', 'PROTOCOL_VIOLATION']) {
   checkGame(schema('PlayerDisconnectedData'), { playerId: 'p-102', reason }, `disconnect reason ${reason}`);
