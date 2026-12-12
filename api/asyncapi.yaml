@@ -2,7 +2,7 @@ asyncapi: 3.0.0
 id: urn:synpex:lab-protocol:game
 info:
   title: Das verrückte Labyrinth - Spielserver WebSocket
-  version: 3.0.0
+  version: 4.0.0
   description: "Vertrag aus den bereitgestellten PDFs mit den vom Auftraggeber bestätigten Änderungen vom
     16.–25.10.2026. Sicht des Spielservers: receive = Client sendet Befehl, send = Server sendet Event.
     Eine persistente WebSocket-Verbindung unter ws://host:port/game; JSON-Textnachrichten mit
