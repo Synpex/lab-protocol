@@ -134,7 +134,8 @@ operations:
       Fehler bleiben die bisherigen Einstellungen gültig. Ungültig sind auch treasureCardCount × maxPlayers
       über 24 und maxPlayers unter der aktuellen Zahl der Lobby-Spieler; Spieler, die auf Reconnect warten,
       zählen mit. Alle Prüfungen, die vom Spielstart abhängen, erfolgen hier, damit START_GAME nicht an den
-      Einstellungen scheitert. Fehler NOT_ADMIN, INVALID_CONFIG, GAME_ALREADY_STARTED.
+      Einstellungen scheitert. GAME_ALREADY_STARTED, wenn eine Partie läuft oder die 15-Sekunden-Vorrangzeit
+      nach GAME_OVER noch läuft. Fehler NOT_ADMIN, INVALID_CONFIG, GAME_ALREADY_STARTED.
     x-error-codes: [ NOT_ADMIN, INVALID_CONFIG, GAME_ALREADY_STARTED ]
     messages:
       - $ref: "#/channels/game/messages/UPDATE_LOBBY_SETTINGS"
@@ -147,8 +148,10 @@ operations:
       zuletzt per LOBBY_SETTINGS bestätigten Einstellungen, die bereits vollständig geprüft sind. Wartet der Admin
       auf Reconnect, kann niemand starten. Getrennte Nicht-Admins zählen nicht zu den 2 Spielern, verhindern den
       Start aber nicht und werden mit reserviertem Platz aufgenommen. GAME_STARTED,
-      Full-State und private NEXT_TREASURE folgen. Fehler NOT_ADMIN, NOT_ENOUGH_PLAYERS.
-    x-error-codes: [ NOT_ADMIN, NOT_ENOUGH_PLAYERS ]
+      Full-State und private NEXT_TREASURE folgen. Läuft bereits eine Partie oder läuft nach GAME_OVER noch
+      die 15-Sekunden-Vorrangzeit für Revanche-Spieler, lehnt der Server mit GAME_ALREADY_STARTED ab. Fehler
+      NOT_ADMIN, NOT_ENOUGH_PLAYERS, GAME_ALREADY_STARTED.
+    x-error-codes: [ NOT_ADMIN, NOT_ENOUGH_PLAYERS, GAME_ALREADY_STARTED ]
     messages:
       - $ref: "#/channels/game/messages/START_GAME"
   receivePushTile:
@@ -232,7 +235,8 @@ operations:
       $ref: "#/channels/game"
     summary: Revanche-Zusage abgeben
     description: Nach GAME_OVER. Vormatch-Spieler haben für 15 Sekunden Vorrang; dann öffnet sich die Lobby
-      für neue Spieler.
+      für neue Spieler. Während der Vorrangzeit lehnt der Server START_GAME und UPDATE_LOBBY_SETTINGS mit
+      GAME_ALREADY_STARTED ab.
     messages:
       - $ref: "#/channels/game/messages/REMATCH_REQUEST"
   sendServerInfo:
@@ -480,7 +484,8 @@ components:
         Fehler bleiben die bisherigen Einstellungen gültig. Ungültig sind auch treasureCardCount × maxPlayers
         über 24 und maxPlayers unter der aktuellen Zahl der Lobby-Spieler; Spieler, die auf Reconnect warten,
         zählen mit. Alle Prüfungen, die vom Spielstart abhängen, erfolgen hier, damit START_GAME nicht an den
-        Einstellungen scheitert. Fehler NOT_ADMIN, INVALID_CONFIG, GAME_ALREADY_STARTED.
+        Einstellungen scheitert. GAME_ALREADY_STARTED, wenn eine Partie läuft oder die 15-Sekunden-Vorrangzeit
+        nach GAME_OVER noch läuft. Fehler NOT_ADMIN, INVALID_CONFIG, GAME_ALREADY_STARTED.
       contentType: application/json
       payload:
         $ref: "#/components/schemas/UpdateLobbySettingsEnvelope"
@@ -508,7 +513,9 @@ components:
         zuletzt per LOBBY_SETTINGS bestätigten Einstellungen, die bereits vollständig geprüft sind. Wartet der Admin
         auf Reconnect, kann niemand starten. Getrennte Nicht-Admins zählen nicht zu den 2 Spielern, verhindern den
         Start aber nicht und werden mit reserviertem Platz aufgenommen. GAME_STARTED,
-        Full-State und private NEXT_TREASURE folgen. Fehler NOT_ADMIN, NOT_ENOUGH_PLAYERS.
+        Full-State und private NEXT_TREASURE folgen. Läuft bereits eine Partie oder läuft nach GAME_OVER noch
+        die 15-Sekunden-Vorrangzeit für Revanche-Spieler, lehnt der Server mit GAME_ALREADY_STARTED ab. Fehler
+        NOT_ADMIN, NOT_ENOUGH_PLAYERS, GAME_ALREADY_STARTED.
       contentType: application/json
       payload:
         $ref: "#/components/schemas/StartGameEnvelope"
@@ -694,7 +701,8 @@ components:
       title: Revanche-Zusage abgeben
       summary: Revanche-Zusage abgeben
       description: Nach GAME_OVER. Vormatch-Spieler haben für 15 Sekunden Vorrang; dann öffnet sich die Lobby
-        für neue Spieler.
+        für neue Spieler. Während der Vorrangzeit lehnt der Server START_GAME und UPDATE_LOBBY_SETTINGS mit
+        GAME_ALREADY_STARTED ab.
       contentType: application/json
       payload:
         $ref: "#/components/schemas/RematchRequestEnvelope"
@@ -1956,7 +1964,9 @@ components:
         - const: USERNAME_TAKEN
           description: Der Benutzername ist in dieser Partie bereits vergeben.
         - const: GAME_ALREADY_STARTED
-          description: Die Partie läuft bereits; ein Beitritt ohne gültiges identifierToken wird abgelehnt.
+          description: Die Partie läuft bereits oder nach GAME_OVER läuft noch die 15-Sekunden-Vorrangzeit für
+            Revanche-Spieler. Abgelehnt werden dann ein Beitritt ohne gültiges identifierToken (CONNECT) sowie
+            START_GAME und UPDATE_LOBBY_SETTINGS.
         - const: NOT_ADMIN
           description: Ein Spieler ohne Admin-Rechte versucht START_GAME oder UPDATE_LOBBY_SETTINGS aufzurufen.
         - const: NOT_ENOUGH_PLAYERS
