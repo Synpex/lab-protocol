@@ -20,6 +20,7 @@ Betrifft nur den WebSocket-Vertrag; der REST-Vertrag bleibt bei 2.0.0.
 - Entfallen: `name` in `Tile.treasure`, `name` in `NEXT_TREASURE` und `treasureName` in `TREASURE_FOUND`. `Tile.treasure` ist jetzt `{ "id": 4 }`.
 - Bei `remainingTreasureCount: 0` ist `treasureId` null; das Ziel ist die eigene `homePosition`.
 - `START_GAME` kann neu auch mit `GAME_ALREADY_STARTED` abgelehnt werden: wenn bereits eine Partie läuft oder nach `GAME_OVER` noch die 15-Sekunden-Vorrangzeit für Revanche-Spieler läuft. Dasselbe gilt für `UPDATE_LOBBY_SETTINGS` während der Vorrangzeit.
+- `CONNECT` ohne gültiges `identifierToken` während der Vorrangzeit wird mit `LOBBY_FULL` abgelehnt, weil die Plätze für die bisherigen Spieler reserviert sind. `GAME_ALREADY_STARTED` bekommt `CONNECT` weiterhin nur, wenn eine Partie läuft.
 
 ## Umstieg auf 3.0.0
 

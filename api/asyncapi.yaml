@@ -106,7 +106,9 @@ operations:
       $ref: "#/channels/game"
     summary: Lobby beitreten oder Session wiederaufnehmen
     description: Innerhalb von 10 Sekunden nach WebSocket-Verbindung senden. Im laufenden Spiel nur mit
-      gültigem identifierToken. Antworten in der Lobby CONNECT_ACK, LOBBY_STATE und LOBBY_SETTINGS; beim
+      gültigem identifierToken. Während der 15-Sekunden-Vorrangzeit nach GAME_OVER sind die Plätze
+      für die bisherigen Spieler reserviert; neue Spieler ohne gültiges identifierToken erhalten LOBBY_FULL.
+      Antworten in der Lobby CONNECT_ACK, LOBBY_STATE und LOBBY_SETTINGS; beim
       Reconnect in die Partie CONNECT_ACK, LOBBY_SETTINGS, Full-State, NEXT_TREASURE und
       ACHIEVEMENT_CATALOG. Fehler LOBBY_FULL, USERNAME_TAKEN, GAME_ALREADY_STARTED.
       Reconnect nur innerhalb von 33 Sekunden; Spielstart und -ende setzen den Timer nicht zurück.
@@ -236,7 +238,7 @@ operations:
     summary: Revanche-Zusage abgeben
     description: Nach GAME_OVER. Vormatch-Spieler haben für 15 Sekunden Vorrang; dann öffnet sich die Lobby
       für neue Spieler. Während der Vorrangzeit lehnt der Server START_GAME und UPDATE_LOBBY_SETTINGS mit
-      GAME_ALREADY_STARTED ab.
+      GAME_ALREADY_STARTED ab; neue Spieler erhalten bei CONNECT LOBBY_FULL.
     messages:
       - $ref: "#/channels/game/messages/REMATCH_REQUEST"
   sendServerInfo:
@@ -432,7 +434,9 @@ components:
       title: Lobby beitreten oder Session wiederaufnehmen
       summary: Lobby beitreten oder Session wiederaufnehmen
       description: Innerhalb von 10 Sekunden nach WebSocket-Verbindung senden. Im laufenden Spiel nur mit
-        gültigem identifierToken. Antworten in der Lobby CONNECT_ACK, LOBBY_STATE und LOBBY_SETTINGS; beim
+        gültigem identifierToken. Während der 15-Sekunden-Vorrangzeit nach GAME_OVER sind die Plätze
+        für die bisherigen Spieler reserviert; neue Spieler ohne gültiges identifierToken erhalten LOBBY_FULL.
+        Antworten in der Lobby CONNECT_ACK, LOBBY_STATE und LOBBY_SETTINGS; beim
         Reconnect in die Partie CONNECT_ACK, LOBBY_SETTINGS, Full-State, NEXT_TREASURE und
         ACHIEVEMENT_CATALOG. Fehler LOBBY_FULL, USERNAME_TAKEN, GAME_ALREADY_STARTED.
         Reconnect nur innerhalb von 33 Sekunden; Spielstart und -ende setzen den Timer nicht zurück.
@@ -702,7 +706,7 @@ components:
       summary: Revanche-Zusage abgeben
       description: Nach GAME_OVER. Vormatch-Spieler haben für 15 Sekunden Vorrang; dann öffnet sich die Lobby
         für neue Spieler. Während der Vorrangzeit lehnt der Server START_GAME und UPDATE_LOBBY_SETTINGS mit
-        GAME_ALREADY_STARTED ab.
+        GAME_ALREADY_STARTED ab; neue Spieler erhalten bei CONNECT LOBBY_FULL.
       contentType: application/json
       payload:
         $ref: "#/components/schemas/RematchRequestEnvelope"
@@ -1960,13 +1964,14 @@ components:
         - const: INVALID_BONUS_TARGET
           description: Ungültiges Bonusziel, z. B. Beamen auf ein belegtes Feld oder Tauschen mit sich selbst.
         - const: LOBBY_FULL
-          description: Die Lobby ist voll; bereits vier Spieler sind in der Partie.
+          description: Die Lobby ist voll (maxPlayers erreicht) oder nach GAME_OVER läuft noch die
+            15-Sekunden-Vorrangzeit, in der die Plätze für die bisherigen Spieler reserviert sind.
         - const: USERNAME_TAKEN
           description: Der Benutzername ist in dieser Partie bereits vergeben.
         - const: GAME_ALREADY_STARTED
-          description: Die Partie läuft bereits oder nach GAME_OVER läuft noch die 15-Sekunden-Vorrangzeit für
-            Revanche-Spieler. Abgelehnt werden dann ein Beitritt ohne gültiges identifierToken (CONNECT) sowie
-            START_GAME und UPDATE_LOBBY_SETTINGS.
+          description: Die Partie läuft bereits; ein Beitritt ohne gültiges identifierToken (CONNECT) wird abgelehnt.
+            START_GAME und UPDATE_LOBBY_SETTINGS werden außerdem während der 15-Sekunden-Vorrangzeit nach
+            GAME_OVER abgelehnt.
         - const: NOT_ADMIN
           description: Ein Spieler ohne Admin-Rechte versucht START_GAME oder UPDATE_LOBBY_SETTINGS aufzurufen.
         - const: NOT_ENOUGH_PLAYERS
