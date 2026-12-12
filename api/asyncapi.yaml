@@ -289,8 +289,8 @@ operations:
     summary: Nächste geheime Schatzkarte
     description: "Privat an den berechtigten Spieler, niemals Broadcast. Nach Start, Schatzfund und
       Reconnect. remainingTreasureCount zählt noch zu sammelnde Karten einschließlich der aktuellen
-      Karte. Bei remainingTreasureCount > 0 sind treasureId (0–23) und name gesetzt. Bei 0 sind
-      treasureId und name ausdrücklich null: keine aktive Schatzkarte, stattdessen zur eigenen
+      Karte. Bei remainingTreasureCount > 0 ist treasureId (Ganzzahl 0–23) gesetzt. Bei 0 ist
+      treasureId ausdrücklich null: keine aktive Schatzkarte, stattdessen zur eigenen
       homePosition aus players in GAME_STATE_UPDATE zurückkehren. Der Client zeigt diesen Auftrag an;
       NEXT_TREASURE wird nicht mit einer Homebase-Schatz-ID zweckentfremdet. Die Bewegung erfolgt
       weiterhin regulär. Rückkehr bei 0 erfüllt die Heimkehrbedingung; GAME_OVER richtet sich nach den
@@ -820,8 +820,8 @@ components:
       summary: Nächste geheime Schatzkarte
       description: "Privat an den berechtigten Spieler, niemals Broadcast. Nach Start, Schatzfund und
         Reconnect. remainingTreasureCount zählt noch zu sammelnde Karten einschließlich der aktuellen
-        Karte. Bei remainingTreasureCount > 0 sind treasureId (0–23) und name gesetzt. Bei 0 sind
-        treasureId und name ausdrücklich null: keine aktive Schatzkarte, stattdessen zur eigenen
+        Karte. Bei remainingTreasureCount > 0 ist treasureId (Ganzzahl 0–23) gesetzt. Bei 0 ist
+        treasureId ausdrücklich null: keine aktive Schatzkarte, stattdessen zur eigenen
         homePosition aus players in GAME_STATE_UPDATE zurückkehren. Der Client zeigt diesen Auftrag an;
         NEXT_TREASURE wird nicht mit einer Homebase-Schatz-ID zweckentfremdet. Die Bewegung erfolgt
         weiterhin regulär. Rückkehr bei 0 erfüllt die Heimkehrbedingung; GAME_OVER richtet sich nach den
@@ -836,7 +836,6 @@ components:
             type: NEXT_TREASURE
             data:
               treasureId: 4
-              name: Goldene Krone
               remainingTreasureCount: 5
         - name: return_home
           summary: "Alle Schätze gefunden: Rückkehr zur eigenen Homebase"
@@ -844,7 +843,6 @@ components:
             type: NEXT_TREASURE
             data:
               treasureId: null
-              name: null
               remainingTreasureCount: 0
       x-delivery: unicast
       x-source-pages:
@@ -903,7 +901,6 @@ components:
                       rotation: 0
                       treasure:
                         id: 4
-                        name: Goldene Krone
                       bonus: null
                       isFixed: false
                     - entrances:
@@ -1021,7 +1018,6 @@ components:
                       rotation: 0
                       treasure:
                         id: 4
-                        name: Goldene Krone
                       bonus: null
                       isFixed: false
                     - entrances:
@@ -1292,7 +1288,6 @@ components:
             data:
               playerId: p-101
               treasureId: 4
-              treasureName: Goldene Krone
               pointsAwarded: 20
       x-delivery: broadcast
       x-source-pages:
@@ -1597,13 +1592,11 @@ components:
       properties:
         id:
           $ref: "#/components/schemas/TreasureId"
-        name:
-          type: string
-      description: Ein Schatz aus dem gemeinsamen ID-Bereich 0–23. Pro Partie können weniger als 24
-        verschiedene Schätze verwendet werden.
+      description: Ein Schatz, identifiziert nur über seine ID (Ganzzahl 0–23). Einen Namen sendet der
+        Server nicht; jeder Client ordnet der ID selbst Bild und Bezeichnung zu. Pro Partie können weniger
+        als 24 verschiedene Schätze verwendet werden.
       required:
         - id
-        - name
     Tile:
       type: object
       properties:
@@ -2258,33 +2251,26 @@ components:
           anyOf:
             - $ref: "#/components/schemas/TreasureId"
             - type: "null"
-        name:
-          type:
-            - string
-            - "null"
         remainingTreasureCount:
           type: integer
           minimum: 0
           maximum: 24
       description: "Privat an den berechtigten Spieler, niemals Broadcast. Nach Start, Schatzfund und
         Reconnect. remainingTreasureCount zählt noch zu sammelnde Karten einschließlich der aktuellen
-        Karte. Bei remainingTreasureCount > 0 sind treasureId (0–23) und name gesetzt. Bei 0 sind
-        treasureId und name ausdrücklich null: keine aktive Schatzkarte, stattdessen zur eigenen
+        Karte. Bei remainingTreasureCount > 0 ist treasureId (Ganzzahl 0–23) gesetzt. Bei 0 ist
+        treasureId ausdrücklich null: keine aktive Schatzkarte, stattdessen zur eigenen
         homePosition aus players in GAME_STATE_UPDATE zurückkehren. Der Client zeigt diesen Auftrag an;
         NEXT_TREASURE wird nicht mit einer Homebase-Schatz-ID zweckentfremdet. Die Bewegung erfolgt
         weiterhin regulär. Rückkehr bei 0 erfüllt die Heimkehrbedingung; GAME_OVER richtet sich nach den
         Spielenderegeln."
       required:
         - treasureId
-        - name
         - remainingTreasureCount
       oneOf:
         - properties:
             remainingTreasureCount:
               const: 0
             treasureId:
-              type: "null"
-            name:
               type: "null"
         - properties:
             remainingTreasureCount:
@@ -2293,8 +2279,6 @@ components:
               maximum: 24
             treasureId:
               $ref: "#/components/schemas/TreasureId"
-            name:
-              type: string
     GameStateUpdateData:
       type: object
       properties:
@@ -2375,15 +2359,12 @@ components:
           $ref: "#/components/schemas/PlayerId"
         treasureId:
           $ref: "#/components/schemas/TreasureId"
-        treasureName:
-          type: string
         pointsAwarded:
           type: integer
           description: Kein verbindliches Punktesystem vereinbart.
       required:
         - playerId
         - treasureId
-        - treasureName
         - pointsAwarded
     PlayerUpdatedData:
       type: object
@@ -2843,9 +2824,10 @@ components:
       type: integer
       minimum: 0
       maximum: 23
-      description: Gemeinsame Schatzkennung 0–23 (höchstens 24 verschiedene Schätze). Gleiche IDs bezeichnen
-        denselben Schatz in Board, NEXT_TREASURE und TREASURE_FOUND. Namen/Motive sind zusätzlich
-        abzustimmen; keine Ableitung der ID aus dem Kartenzähler.
+      description: Einzige Schatzkennung im Protokoll, eine Ganzzahl von 0 bis 23 (einschließlich, höchstens
+        24 verschiedene Schätze). Gleiche IDs bezeichnen denselben Schatz in Board, NEXT_TREASURE und
+        TREASURE_FOUND. Der Server sendet keine Schatznamen; Bild und Bezeichnung legt jeder Client anhand
+        der ID selbst fest. Keine Ableitung der ID aus dem Kartenzähler.
     Rotation:
       type: integer
       minimum: 0

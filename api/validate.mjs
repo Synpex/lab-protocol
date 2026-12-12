@@ -203,14 +203,18 @@ for (const data of [
 for (const id of [0, 23]) checkGame(schema('TreasureId'), id, `treasure endpoint ${id}`);
 for (const id of [-1, 24, 1.5]) checkGame(schema('TreasureId'), id, `invalid treasure ${id}`, false);
 for (const [name, value] of [
-  ['Treasure', { id: 24, name: 'invalid' }],
-  ['TreasureFoundData', { playerId: 'p-101', treasureId: 24, treasureName: 'invalid', pointsAwarded: 20 }],
-  ['NextTreasureData', { treasureId: 24, name: 'invalid', remainingTreasureCount: 1 }],
-  ['NextTreasureData', { treasureId: 4, name: 'Krone', remainingTreasureCount: 0 }],
-  ['NextTreasureData', { treasureId: null, name: null, remainingTreasureCount: 1 }],
+  ['Treasure', { id: 24 }],
+  ['Treasure', {}],
+  ['TreasureFoundData', { playerId: 'p-101', treasureId: 24, pointsAwarded: 20 }],
+  ['NextTreasureData', { treasureId: 24, remainingTreasureCount: 1 }],
+  ['NextTreasureData', { treasureId: 4, remainingTreasureCount: 0 }],
+  ['NextTreasureData', { treasureId: null, remainingTreasureCount: 1 }],
   ['NextTreasureData', { remainingTreasureCount: 0 }],
 ]) checkGame(schema(name), value, `invalid ${name} ${JSON.stringify(value)}`, false);
-checkGame(schema('NextTreasureData'), { treasureId: null, name: null, remainingTreasureCount: 0 }, 'return home after last treasure');
+checkGame(schema('NextTreasureData'), { treasureId: null, remainingTreasureCount: 0 }, 'return home after last treasure');
+checkGame(schema('NextTreasureData'), { treasureId: 4, remainingTreasureCount: 5 }, 'next treasure by id only');
+checkGame(schema('Treasure'), { id: 4 }, 'treasure by id only');
+checkGame(schema('TreasureFoundData'), { playerId: 'p-101', treasureId: 4, pointsAwarded: 20 }, 'treasure found by id only');
 checkGame(schema('TurnState'), 'WAITING_FOR_BONUS_USE', 'bonus phase');
 for (const reason of ['HOME_REACHED_ALL_TREASURES', 'TIME_UP', 'TOO_FEW_PLAYERS']) {
   checkGame(schema('GameOverReason'), reason, `game over reason ${reason}`);
@@ -242,7 +246,7 @@ checkGame(schema('RankingEntry'), rankingEntry, 'left player stays in ranking');
 const { hasLeft: _, ...rankingWithoutHasLeft } = rankingEntry;
 checkGame(schema('RankingEntry'), rankingWithoutHasLeft, 'ranking entry requires hasLeft', false);
 checkGame(schema('ErrorCode'), 'INVALID_ACTION', 'removed error code', false);
-checkGame(schema('Tile'), { entrances: ['UP', 'RIGHT'], rotation: 0, treasure: { id: 4, name: 'Krone' }, bonus: 'BEAM', isFixed: false }, 'bonus and treasure cannot coexist', false);
+checkGame(schema('Tile'), { entrances: ['UP', 'RIGHT'], rotation: 0, treasure: { id: 4 }, bonus: 'BEAM', isFixed: false }, 'bonus and treasure cannot coexist', false);
 checkGame(schema('Coordinates'), { row: -1, column: 0 }, 'negative coordinate', false);
 checkGame(schema('UtcTimestamp'), '2026-09-15T20:00:00+02:00', 'timestamp must be UTC Z', false);
 console.log(`OpenAPI valid: 4 operations, ${restExamples} examples.`);
