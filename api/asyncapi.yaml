@@ -2,7 +2,7 @@ asyncapi: 3.0.0
 id: urn:synpex:lab-protocol:game
 info:
   title: Das verrückte Labyrinth - Spielserver WebSocket
-  version: 3.0.0
+  version: 4.0.0
   description: "Vertrag aus den bereitgestellten PDFs mit den vom Auftraggeber bestätigten Änderungen vom
     16.–25.10.2026. Sicht des Spielservers: receive = Client sendet Befehl, send = Server sendet Event.
     Eine persistente WebSocket-Verbindung unter ws://host:port/game; JSON-Textnachrichten mit
@@ -106,7 +106,9 @@ operations:
       $ref: "#/channels/game"
     summary: Lobby beitreten oder Session wiederaufnehmen
     description: Innerhalb von 10 Sekunden nach WebSocket-Verbindung senden. Im laufenden Spiel nur mit
-      gültigem identifierToken. Antworten in der Lobby CONNECT_ACK, LOBBY_STATE und LOBBY_SETTINGS; beim
+      gültigem identifierToken. Während der 15-Sekunden-Vorrangzeit nach GAME_OVER sind die Plätze
+      für die bisherigen Spieler reserviert; neue Spieler ohne gültiges identifierToken erhalten LOBBY_FULL.
+      Antworten in der Lobby CONNECT_ACK, LOBBY_STATE und LOBBY_SETTINGS; beim
       Reconnect in die Partie CONNECT_ACK, LOBBY_SETTINGS, Full-State, NEXT_TREASURE und
       ACHIEVEMENT_CATALOG. Fehler LOBBY_FULL, USERNAME_TAKEN, GAME_ALREADY_STARTED.
       Reconnect nur innerhalb von 33 Sekunden; Spielstart und -ende setzen den Timer nicht zurück.
@@ -134,7 +136,8 @@ operations:
       Fehler bleiben die bisherigen Einstellungen gültig. Ungültig sind auch treasureCardCount × maxPlayers
       über 24 und maxPlayers unter der aktuellen Zahl der Lobby-Spieler; Spieler, die auf Reconnect warten,
       zählen mit. Alle Prüfungen, die vom Spielstart abhängen, erfolgen hier, damit START_GAME nicht an den
-      Einstellungen scheitert. Fehler NOT_ADMIN, INVALID_CONFIG, GAME_ALREADY_STARTED.
+      Einstellungen scheitert. GAME_ALREADY_STARTED, wenn eine Partie läuft oder die 15-Sekunden-Vorrangzeit
+      nach GAME_OVER noch läuft. Fehler NOT_ADMIN, INVALID_CONFIG, GAME_ALREADY_STARTED.
     x-error-codes: [ NOT_ADMIN, INVALID_CONFIG, GAME_ALREADY_STARTED ]
     messages:
       - $ref: "#/channels/game/messages/UPDATE_LOBBY_SETTINGS"
@@ -147,8 +150,10 @@ operations:
       zuletzt per LOBBY_SETTINGS bestätigten Einstellungen, die bereits vollständig geprüft sind. Wartet der Admin
       auf Reconnect, kann niemand starten. Getrennte Nicht-Admins zählen nicht zu den 2 Spielern, verhindern den
       Start aber nicht und werden mit reserviertem Platz aufgenommen. GAME_STARTED,
-      Full-State und private NEXT_TREASURE folgen. Fehler NOT_ADMIN, NOT_ENOUGH_PLAYERS.
-    x-error-codes: [ NOT_ADMIN, NOT_ENOUGH_PLAYERS ]
+      Full-State und private NEXT_TREASURE folgen. Läuft bereits eine Partie oder läuft nach GAME_OVER noch
+      die 15-Sekunden-Vorrangzeit für Revanche-Spieler, lehnt der Server mit GAME_ALREADY_STARTED ab. Fehler
+      NOT_ADMIN, NOT_ENOUGH_PLAYERS, GAME_ALREADY_STARTED.
+    x-error-codes: [ NOT_ADMIN, NOT_ENOUGH_PLAYERS, GAME_ALREADY_STARTED ]
     messages:
       - $ref: "#/channels/game/messages/START_GAME"
   receivePushTile:
@@ -232,7 +237,8 @@ operations:
       $ref: "#/channels/game"
     summary: Revanche-Zusage abgeben
     description: Nach GAME_OVER. Vormatch-Spieler haben für 15 Sekunden Vorrang; dann öffnet sich die Lobby
-      für neue Spieler.
+      für neue Spieler. Während der Vorrangzeit lehnt der Server START_GAME und UPDATE_LOBBY_SETTINGS mit
+      GAME_ALREADY_STARTED ab; neue Spieler erhalten bei CONNECT LOBBY_FULL.
     messages:
       - $ref: "#/channels/game/messages/REMATCH_REQUEST"
   sendServerInfo:
@@ -289,8 +295,8 @@ operations:
     summary: Nächste geheime Schatzkarte
     description: "Privat an den berechtigten Spieler, niemals Broadcast. Nach Start, Schatzfund und
       Reconnect. remainingTreasureCount zählt noch zu sammelnde Karten einschließlich der aktuellen
-      Karte. Bei remainingTreasureCount > 0 sind treasureId (0–23) und name gesetzt. Bei 0 sind
-      treasureId und name ausdrücklich null: keine aktive Schatzkarte, stattdessen zur eigenen
+      Karte. Bei remainingTreasureCount > 0 ist treasureId (Ganzzahl 0–23) gesetzt. Bei 0 ist
+      treasureId ausdrücklich null: keine aktive Schatzkarte, stattdessen zur eigenen
       homePosition aus players in GAME_STATE_UPDATE zurückkehren. Der Client zeigt diesen Auftrag an;
       NEXT_TREASURE wird nicht mit einer Homebase-Schatz-ID zweckentfremdet. Die Bewegung erfolgt
       weiterhin regulär. Rückkehr bei 0 erfüllt die Heimkehrbedingung; GAME_OVER richtet sich nach den
@@ -428,7 +434,9 @@ components:
       title: Lobby beitreten oder Session wiederaufnehmen
       summary: Lobby beitreten oder Session wiederaufnehmen
       description: Innerhalb von 10 Sekunden nach WebSocket-Verbindung senden. Im laufenden Spiel nur mit
-        gültigem identifierToken. Antworten in der Lobby CONNECT_ACK, LOBBY_STATE und LOBBY_SETTINGS; beim
+        gültigem identifierToken. Während der 15-Sekunden-Vorrangzeit nach GAME_OVER sind die Plätze
+        für die bisherigen Spieler reserviert; neue Spieler ohne gültiges identifierToken erhalten LOBBY_FULL.
+        Antworten in der Lobby CONNECT_ACK, LOBBY_STATE und LOBBY_SETTINGS; beim
         Reconnect in die Partie CONNECT_ACK, LOBBY_SETTINGS, Full-State, NEXT_TREASURE und
         ACHIEVEMENT_CATALOG. Fehler LOBBY_FULL, USERNAME_TAKEN, GAME_ALREADY_STARTED.
         Reconnect nur innerhalb von 33 Sekunden; Spielstart und -ende setzen den Timer nicht zurück.
@@ -480,7 +488,8 @@ components:
         Fehler bleiben die bisherigen Einstellungen gültig. Ungültig sind auch treasureCardCount × maxPlayers
         über 24 und maxPlayers unter der aktuellen Zahl der Lobby-Spieler; Spieler, die auf Reconnect warten,
         zählen mit. Alle Prüfungen, die vom Spielstart abhängen, erfolgen hier, damit START_GAME nicht an den
-        Einstellungen scheitert. Fehler NOT_ADMIN, INVALID_CONFIG, GAME_ALREADY_STARTED.
+        Einstellungen scheitert. GAME_ALREADY_STARTED, wenn eine Partie läuft oder die 15-Sekunden-Vorrangzeit
+        nach GAME_OVER noch läuft. Fehler NOT_ADMIN, INVALID_CONFIG, GAME_ALREADY_STARTED.
       contentType: application/json
       payload:
         $ref: "#/components/schemas/UpdateLobbySettingsEnvelope"
@@ -508,7 +517,9 @@ components:
         zuletzt per LOBBY_SETTINGS bestätigten Einstellungen, die bereits vollständig geprüft sind. Wartet der Admin
         auf Reconnect, kann niemand starten. Getrennte Nicht-Admins zählen nicht zu den 2 Spielern, verhindern den
         Start aber nicht und werden mit reserviertem Platz aufgenommen. GAME_STARTED,
-        Full-State und private NEXT_TREASURE folgen. Fehler NOT_ADMIN, NOT_ENOUGH_PLAYERS.
+        Full-State und private NEXT_TREASURE folgen. Läuft bereits eine Partie oder läuft nach GAME_OVER noch
+        die 15-Sekunden-Vorrangzeit für Revanche-Spieler, lehnt der Server mit GAME_ALREADY_STARTED ab. Fehler
+        NOT_ADMIN, NOT_ENOUGH_PLAYERS, GAME_ALREADY_STARTED.
       contentType: application/json
       payload:
         $ref: "#/components/schemas/StartGameEnvelope"
@@ -694,7 +705,8 @@ components:
       title: Revanche-Zusage abgeben
       summary: Revanche-Zusage abgeben
       description: Nach GAME_OVER. Vormatch-Spieler haben für 15 Sekunden Vorrang; dann öffnet sich die Lobby
-        für neue Spieler.
+        für neue Spieler. Während der Vorrangzeit lehnt der Server START_GAME und UPDATE_LOBBY_SETTINGS mit
+        GAME_ALREADY_STARTED ab; neue Spieler erhalten bei CONNECT LOBBY_FULL.
       contentType: application/json
       payload:
         $ref: "#/components/schemas/RematchRequestEnvelope"
@@ -820,8 +832,8 @@ components:
       summary: Nächste geheime Schatzkarte
       description: "Privat an den berechtigten Spieler, niemals Broadcast. Nach Start, Schatzfund und
         Reconnect. remainingTreasureCount zählt noch zu sammelnde Karten einschließlich der aktuellen
-        Karte. Bei remainingTreasureCount > 0 sind treasureId (0–23) und name gesetzt. Bei 0 sind
-        treasureId und name ausdrücklich null: keine aktive Schatzkarte, stattdessen zur eigenen
+        Karte. Bei remainingTreasureCount > 0 ist treasureId (Ganzzahl 0–23) gesetzt. Bei 0 ist
+        treasureId ausdrücklich null: keine aktive Schatzkarte, stattdessen zur eigenen
         homePosition aus players in GAME_STATE_UPDATE zurückkehren. Der Client zeigt diesen Auftrag an;
         NEXT_TREASURE wird nicht mit einer Homebase-Schatz-ID zweckentfremdet. Die Bewegung erfolgt
         weiterhin regulär. Rückkehr bei 0 erfüllt die Heimkehrbedingung; GAME_OVER richtet sich nach den
@@ -836,7 +848,6 @@ components:
             type: NEXT_TREASURE
             data:
               treasureId: 4
-              name: Goldene Krone
               remainingTreasureCount: 5
         - name: return_home
           summary: "Alle Schätze gefunden: Rückkehr zur eigenen Homebase"
@@ -844,7 +855,6 @@ components:
             type: NEXT_TREASURE
             data:
               treasureId: null
-              name: null
               remainingTreasureCount: 0
       x-delivery: unicast
       x-source-pages:
@@ -903,7 +913,6 @@ components:
                       rotation: 0
                       treasure:
                         id: 4
-                        name: Goldene Krone
                       bonus: null
                       isFixed: false
                     - entrances:
@@ -1021,7 +1030,6 @@ components:
                       rotation: 0
                       treasure:
                         id: 4
-                        name: Goldene Krone
                       bonus: null
                       isFixed: false
                     - entrances:
@@ -1292,7 +1300,6 @@ components:
             data:
               playerId: p-101
               treasureId: 4
-              treasureName: Goldene Krone
               pointsAwarded: 20
       x-delivery: broadcast
       x-source-pages:
@@ -1597,13 +1604,11 @@ components:
       properties:
         id:
           $ref: "#/components/schemas/TreasureId"
-        name:
-          type: string
-      description: Ein Schatz aus dem gemeinsamen ID-Bereich 0–23. Pro Partie können weniger als 24
-        verschiedene Schätze verwendet werden.
+      description: Ein Schatz, identifiziert nur über seine ID (Ganzzahl 0–23). Einen Namen sendet der
+        Server nicht; jeder Client ordnet der ID selbst Bild und Bezeichnung zu. Pro Partie können weniger
+        als 24 verschiedene Schätze verwendet werden.
       required:
         - id
-        - name
     Tile:
       type: object
       properties:
@@ -1959,11 +1964,14 @@ components:
         - const: INVALID_BONUS_TARGET
           description: Ungültiges Bonusziel, z. B. Beamen auf ein belegtes Feld oder Tauschen mit sich selbst.
         - const: LOBBY_FULL
-          description: Die Lobby ist voll; bereits vier Spieler sind in der Partie.
+          description: Die Lobby ist voll (maxPlayers erreicht) oder nach GAME_OVER läuft noch die
+            15-Sekunden-Vorrangzeit, in der die Plätze für die bisherigen Spieler reserviert sind.
         - const: USERNAME_TAKEN
           description: Der Benutzername ist in dieser Partie bereits vergeben.
         - const: GAME_ALREADY_STARTED
-          description: Die Partie läuft bereits; ein Beitritt ohne gültiges identifierToken wird abgelehnt.
+          description: Die Partie läuft bereits; ein Beitritt ohne gültiges identifierToken (CONNECT) wird abgelehnt.
+            START_GAME und UPDATE_LOBBY_SETTINGS werden außerdem während der 15-Sekunden-Vorrangzeit nach
+            GAME_OVER abgelehnt.
         - const: NOT_ADMIN
           description: Ein Spieler ohne Admin-Rechte versucht START_GAME oder UPDATE_LOBBY_SETTINGS aufzurufen.
         - const: NOT_ENOUGH_PLAYERS
@@ -2258,33 +2266,26 @@ components:
           anyOf:
             - $ref: "#/components/schemas/TreasureId"
             - type: "null"
-        name:
-          type:
-            - string
-            - "null"
         remainingTreasureCount:
           type: integer
           minimum: 0
           maximum: 24
       description: "Privat an den berechtigten Spieler, niemals Broadcast. Nach Start, Schatzfund und
         Reconnect. remainingTreasureCount zählt noch zu sammelnde Karten einschließlich der aktuellen
-        Karte. Bei remainingTreasureCount > 0 sind treasureId (0–23) und name gesetzt. Bei 0 sind
-        treasureId und name ausdrücklich null: keine aktive Schatzkarte, stattdessen zur eigenen
+        Karte. Bei remainingTreasureCount > 0 ist treasureId (Ganzzahl 0–23) gesetzt. Bei 0 ist
+        treasureId ausdrücklich null: keine aktive Schatzkarte, stattdessen zur eigenen
         homePosition aus players in GAME_STATE_UPDATE zurückkehren. Der Client zeigt diesen Auftrag an;
         NEXT_TREASURE wird nicht mit einer Homebase-Schatz-ID zweckentfremdet. Die Bewegung erfolgt
         weiterhin regulär. Rückkehr bei 0 erfüllt die Heimkehrbedingung; GAME_OVER richtet sich nach den
         Spielenderegeln."
       required:
         - treasureId
-        - name
         - remainingTreasureCount
       oneOf:
         - properties:
             remainingTreasureCount:
               const: 0
             treasureId:
-              type: "null"
-            name:
               type: "null"
         - properties:
             remainingTreasureCount:
@@ -2293,8 +2294,6 @@ components:
               maximum: 24
             treasureId:
               $ref: "#/components/schemas/TreasureId"
-            name:
-              type: string
     GameStateUpdateData:
       type: object
       properties:
@@ -2375,15 +2374,12 @@ components:
           $ref: "#/components/schemas/PlayerId"
         treasureId:
           $ref: "#/components/schemas/TreasureId"
-        treasureName:
-          type: string
         pointsAwarded:
           type: integer
           description: Kein verbindliches Punktesystem vereinbart.
       required:
         - playerId
         - treasureId
-        - treasureName
         - pointsAwarded
     PlayerUpdatedData:
       type: object
@@ -2843,9 +2839,10 @@ components:
       type: integer
       minimum: 0
       maximum: 23
-      description: Gemeinsame Schatzkennung 0–23 (höchstens 24 verschiedene Schätze). Gleiche IDs bezeichnen
-        denselben Schatz in Board, NEXT_TREASURE und TREASURE_FOUND. Namen/Motive sind zusätzlich
-        abzustimmen; keine Ableitung der ID aus dem Kartenzähler.
+      description: Einzige Schatzkennung im Protokoll, eine Ganzzahl von 0 bis 23 (einschließlich, höchstens
+        24 verschiedene Schätze). Gleiche IDs bezeichnen denselben Schatz in Board, NEXT_TREASURE und
+        TREASURE_FOUND. Der Server sendet keine Schatznamen; Bild und Bezeichnung legt jeder Client anhand
+        der ID selbst fest. Keine Ableitung der ID aus dem Kartenzähler.
     Rotation:
       type: integer
       minimum: 0
